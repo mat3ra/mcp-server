@@ -1,0 +1,54 @@
+import mat3ra.notebooks_utils.job
+from mat3ra.api_client import APIClient
+from mat3ra.api_client.constants import _build_base_url
+from mat3ra.ide.compute import Compute, QueueName
+from mat3ra.standata.workflows import WorkflowStandata
+from mat3ra.wode.workflows import Workflow
+
+
+def create_job(
+    material_ids: list[str],
+    workflow_name: str,
+    job_name: str,
+    cluster_name: str,
+    queue_name: QueueName,
+    processors_per_node: int,
+) -> dict:
+    """
+    Creates an unsubmitted job in the account's default project from account materials and the Standata workflow
+    best matching workflow_name (e.g. "total_energy", "vasp band_structure"); returns its id, name and page URL.
+    """
+    client = APIClient.authenticate()
+    owner_id = client.my_account.id
+    cluster = next(cluster for cluster in client.clusters.list() if cluster_name in cluster["hostname"])
+    job = mat3ra.notebooks_utils.job.create_job(
+        api_client=client,
+        materials=[client.materials.get(material_id) for material_id in material_ids],
+        workflow=Workflow.create(WorkflowStandata.get_by_name_first_match(workflow_name)),
+        project_id=client.projects.list({"isDefault": True, "owner._id": owner_id})[0]["_id"],
+        owner_id=owner_id,
+        prefix=job_name,
+        compute=Compute(cluster=cluster, queue=queue_name, ppn=processors_per_node).to_dict(),
+    )
+    job_path = f"/{job['owner']['slug']}/projects/{job['_project']['slug']}/jobs/{job['_id']}"
+    return {
+        "job_id": job["_id"],
+        "name": job["name"],
+        "page_url": _build_base_url(client.host, client.port, client.secure, job_path),
+    }
+
+
+def submit_job(job_id: str) -> None:
+    """Submits the job to its cluster queue."""
+    APIClient.authenticate().jobs.submit(job_id)
+
+
+def job_status(job_id: str) -> dict:
+    """Returns the job's status and compute errors."""
+    job = APIClient.authenticate().jobs.get(job_id)
+    return {"status": job["status"], "errors": job["compute"].get("errors")}
+
+
+def get_property(job_id: str, property_name: str) -> list[dict]:
+    """Returns the job's stored data for the property (e.g. "total_energy": value and units), one entry per unit."""
+    return APIClient.authenticate().properties.get_for_job(job_id, property_name)

@@ -1,0 +1,39 @@
+[project]
+name = "mat3ra-mcp-server"
+dynamic = ["version"]
+description = "MCP server for the Mat3ra platform."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Exabyte Inc.", email = "info@mat3ra.com" }
+]
+dependencies = [
+    "mcp<2",
+    "mat3ra-notebooks-utils[workflows]",
+]
+
+[project.optional-dependencies]
+tests = [
+    "pytest",
+]
+
+[build-system]
+requires = [
+    "setuptools>=42",
+    "setuptools-scm[toml]>=3.4"
+]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools_scm]
+git_describe_command = "git describe --tags --long"
+
+[tool.setuptools.packages.find]
+where = ["src/py"]
+
+[tool.pytest.ini_options]
+pythonpath = [
+    "src/py",
+]
+testpaths = [
+    "tests/py"
+]
