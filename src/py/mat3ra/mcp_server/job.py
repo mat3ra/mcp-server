@@ -14,7 +14,9 @@ def create_job(
     queue_name: QueueName,
     processors_per_node: int,
 ) -> dict:
-    """Creates an unsubmitted job from account materials and a Standata workflow; returns its id, name and page URL."""
+    """
+    Creates an unsubmitted job from account materials and a Standata workflow; returns its id, name and page URL.
+    """
     client = APIClient.authenticate()
     owner_id = client.my_account.id
     cluster = next(cluster for cluster in client.clusters.list() if cluster_name in cluster["hostname"])
@@ -36,16 +38,22 @@ def create_job(
 
 
 def submit_job(job_id: str) -> None:
-    """Submits the job to its cluster queue."""
+    """
+    Submits the job to its cluster queue.
+    """
     APIClient.authenticate().jobs.submit(job_id)
 
 
 def job_status(job_id: str) -> dict:
-    """Returns the job's status and compute errors."""
+    """
+    Returns the job's status and compute errors.
+    """
     job = APIClient.authenticate().jobs.get(job_id)
     return {"status": job["status"], "errors": job["compute"].get("errors")}
 
 
 def get_property(job_id: str, property_name: str) -> list[dict]:
-    """Returns the job's stored data for the property (e.g. "total_energy": value and units), one entry per unit."""
+    """
+    Returns the job's stored data for the property (e.g. "total_energy": value and units), one entry per unit.
+    """
     return APIClient.authenticate().properties.get_for_job(job_id, property_name)

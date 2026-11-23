@@ -11,7 +11,9 @@ device_flow_state_by_oidc_base_url = {}
 
 
 def start_device_login(oidc_base_url: str) -> dict:
-    """Requests a device login and keeps it for the next login call to wait on."""
+    """
+    Requests a device login and keeps it for the next login call to wait on.
+    """
     device_flow_state = request_device_flow_state(oidc_base_url, CLIENT_ID, SCOPE)
     device_flow_state_by_oidc_base_url[oidc_base_url] = device_flow_state
     return {
@@ -21,7 +23,9 @@ def start_device_login(oidc_base_url: str) -> dict:
 
 
 async def finish_device_login(oidc_base_url: str) -> None:
-    """Waits for the pending device login to be confirmed and caches its token."""
+    """
+    Waits for the pending device login to be confirmed and caches its token.
+    """
     device_flow_state = device_flow_state_by_oidc_base_url.pop(oidc_base_url)
     token_data = await _poll_for_token_data(
         oidc_base_url,
@@ -34,7 +38,9 @@ async def finish_device_login(oidc_base_url: str) -> None:
 
 
 async def login() -> dict:
-    """Signs in to Mat3ra; returns the account name, or a URL and code to confirm in a browser, then call again."""
+    """
+    Signs in to Mat3ra; returns the account name, or a URL and code to confirm in a browser, then call again.
+    """
     oidc_base_url = get_oidc_base_url()
     if oidc_base_url in device_flow_state_by_oidc_base_url:
         await finish_device_login(oidc_base_url)

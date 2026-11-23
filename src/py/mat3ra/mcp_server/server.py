@@ -9,7 +9,9 @@ from .material import get_material
 
 
 class PlatformTool:
-    """Runs a tool; re-raises api-client's bare BaseException as RuntimeError, so FastMCP reports it, not exits."""
+    """
+    Runs a tool; re-raises api-client's bare BaseException as RuntimeError, so FastMCP reports it, not exits.
+    """
 
     def __init__(self, tool):
         functools.update_wrapper(self, tool)

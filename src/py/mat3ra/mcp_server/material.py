@@ -2,7 +2,9 @@ from mat3ra.standata.materials import Materials
 
 
 def get_material(query: str) -> dict:
-    """Returns the Standata material whose name, filename or mp-/2dm- id equals query; else raises with candidates."""
+    """
+    Returns the Standata material whose name, filename or mp-/2dm- id equals query; else raises with candidates.
+    """
     matches = [
         material
         for filename, material in zip(Materials.get_names(), Materials.get_as_list())

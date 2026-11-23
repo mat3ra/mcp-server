@@ -5,7 +5,7 @@ description = "MCP server for the Mat3ra platform."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-    { name = "Exabyte Inc.", email = "info@mat3ra.com" }
+    { name = "Mat3ra.com", email = "info@mat3ra.com" }
 ]
 dependencies = [
     "mcp<2",
@@ -37,3 +37,8 @@ pythonpath = [
 testpaths = [
     "tests/py"
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-select = ["D213"]
