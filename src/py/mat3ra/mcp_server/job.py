@@ -14,9 +14,9 @@ def create_job(
     material_ids: list[str],
     workflow_name: str,
     job_name: str,
-    cluster_name: str,
-    queue_name: QueueName,
-    processors_per_node: int,
+    cluster_name: str = "",
+    queue_name: QueueName = QueueName.D,
+    processors_per_node: int = Compute.model_fields["ppn"].default,
 ) -> dict:
     """
     Creates an unsubmitted job from account materials and a Standata workflow; returns its id, name and page URL.

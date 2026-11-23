@@ -10,12 +10,16 @@ from .server import app
 @app.tool()
 def get_material(query: str) -> dict:
     """
-    Returns the Standata material whose name, filename or mp-/2dm- id equals query; else raises with candidates.
+    Returns the Standata material whose name, filename, id, formula or common name is query, or raises with candidates.
     """
     matches = [
         material
         for filename, material in zip(Materials.get_names(), Materials.get_as_list())
         if query in (filename, material["name"], material["external"]["id"])
+    ] or [
+        material
+        for material in Materials.get_as_list()
+        if query.casefold() in material["name"].casefold().split(", ")[:2]
     ]
     if len(matches) != 1:
         candidates = [material["name"] for material in Materials.get_by_name(query)]
@@ -26,7 +30,7 @@ def get_material(query: str) -> dict:
 @app.tool()
 def save_material(query: str) -> dict:
     """
-    Saves get_material(query) to the signed-in account, reusing an identical material; returns its id, name, page URL.
+    Saves get_material(query) to the account, reusing an identical one; returns material_id for create_job, name, URL.
     """
     client = APIClient.authenticate()
     material = get_or_create_material(client, Material.create(get_material(query)), client.my_account.id)

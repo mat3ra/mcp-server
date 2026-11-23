@@ -54,6 +54,18 @@ def test_create_job(case, client, monkeypatch):
     }
 
 
+def test_create_job_compute_defaults(client, monkeypatch):
+    client.clusters.list.return_value = [CLUSTER, {"hostname": "cluster-002.mat3ra.com", "queues": []}]
+    client.materials.get.return_value = SILICON
+    api_client_create_job = MagicMock(return_value=JOB)
+    monkeypatch.setattr(mat3ra.api_client.tools.job, "create_job", api_client_create_job)
+
+    create_job(["m-1"], "total_energy", "Job")
+
+    compute = api_client_create_job.call_args.kwargs["compute"].to_dict()
+    assert (compute["cluster"]["fqdn"], compute["queue"], compute["ppn"]) == (CLUSTER["hostname"], "D", 1)
+
+
 def test_submit_job(client):
     submit_job("job-id")
     client.jobs.submit.assert_called_once_with("job-id")
