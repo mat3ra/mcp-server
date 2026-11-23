@@ -30,6 +30,19 @@ The server speaks MCP over stdio. In an MCP client configuration, e.g. `.mcp.jso
 claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ```
 
+## Run as a local server
+
+```bash
+python -m mat3ra.mcp_server http
+```
+
+The server listens at `http://localhost:8000/mcp`, on this machine only; set `FASTMCP_PORT` to use another port.
+It acts with the platform login saved on this machine and is for local use.
+
+```bash
+claude mcp add --transport http mat3ra http://localhost:8000/mcp
+```
+
 ## Tools
 
 | Tool | Description |
