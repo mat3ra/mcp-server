@@ -1,6 +1,6 @@
 from unittest.mock import MagicMock
 
-import mat3ra.notebooks_utils.job
+import mat3ra.api_client.tools.job
 import pytest
 from mat3ra.ide.compute import QueueName
 
@@ -25,14 +25,14 @@ def test_create_job(case, client, monkeypatch):
     client.my_account.id = "account-id"
     client.clusters.list.return_value = [CLUSTER]
     client.projects.list.return_value = [{"_id": "project-id"}]
-    notebooks_utils_create_job = MagicMock(return_value=JOB)
-    monkeypatch.setattr(mat3ra.notebooks_utils.job, "create_job", notebooks_utils_create_job)
+    api_client_create_job = MagicMock(return_value=JOB)
+    monkeypatch.setattr(mat3ra.api_client.tools.job, "create_job", api_client_create_job)
 
     result = create_job(case["material_ids"], case["workflow_name"], "Job", "cluster-001", QueueName.OF, 4)
 
-    arguments = notebooks_utils_create_job.call_args.kwargs
+    arguments = api_client_create_job.call_args.kwargs
     compute = arguments["compute"]
-    assert arguments["workflow"].name == case["workflow"]
+    assert arguments["workflow"]["name"] == case["workflow"]
     assert [material["_id"] for material in arguments["materials"]] == case["material_ids"]
     assert (arguments["project_id"], arguments["owner_id"], arguments["prefix"]) == ("project-id", "account-id", "Job")
     assert (compute["cluster"]["fqdn"], compute["queue"], compute["ppn"]) == (CLUSTER["hostname"], "OF", 4)

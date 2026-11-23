@@ -1,4 +1,4 @@
-import mat3ra.notebooks_utils.job
+import mat3ra.api_client.tools.job
 from mat3ra.api_client import APIClient
 from mat3ra.api_client.constants import _build_base_url
 from mat3ra.ide.compute import Compute, QueueName
@@ -20,10 +20,10 @@ def create_job(
     client = APIClient.authenticate()
     owner_id = client.my_account.id
     cluster = next(cluster for cluster in client.clusters.list() if cluster_name in cluster["hostname"])
-    job = mat3ra.notebooks_utils.job.create_job(
+    job = mat3ra.api_client.tools.job.create_job(
         api_client=client,
         materials=[{"_id": material_id} for material_id in material_ids],
-        workflow=Workflow.create(WorkflowStandata.get_by_name_first_match(workflow_name)),
+        workflow=Workflow.create(WorkflowStandata.get_by_name_first_match(workflow_name)).to_dict(),
         project_id=client.projects.list({"isDefault": True, "owner._id": owner_id})[0]["_id"],
         owner_id=owner_id,
         prefix=job_name,

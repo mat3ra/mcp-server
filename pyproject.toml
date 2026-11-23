@@ -9,7 +9,10 @@ authors = [
 ]
 dependencies = [
     "mcp<2",
-    "mat3ra-notebooks-utils[workflows]",
+    "mat3ra-api-client",
+    "mat3ra-ide",
+    "mat3ra-standata",
+    "mat3ra-wode",
 ]
 
 [project.optional-dependencies]
