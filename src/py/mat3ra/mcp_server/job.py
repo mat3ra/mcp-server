@@ -6,7 +6,10 @@ from mat3ra.made.material import Material
 from mat3ra.standata.workflows import WorkflowStandata
 from mat3ra.wode.workflows import Workflow
 
+from .server import app
 
+
+@app.tool()
 def create_job(
     material_ids: list[str],
     workflow_name: str,
@@ -38,6 +41,7 @@ def create_job(
     }
 
 
+@app.tool()
 def submit_job(job_id: str) -> None:
     """
     Submits the job to its cluster queue.
@@ -45,6 +49,7 @@ def submit_job(job_id: str) -> None:
     APIClient.authenticate().jobs.submit(job_id)
 
 
+@app.tool()
 def job_status(job_id: str) -> dict:
     """
     Returns the job's status and compute errors.
@@ -53,6 +58,7 @@ def job_status(job_id: str) -> dict:
     return {"status": job["status"], "errors": job["compute"].get("errors")}
 
 
+@app.tool()
 def get_property(job_id: str, property_name: str) -> list[dict]:
     """
     Returns the job's stored data for the property (e.g. "total_energy": value and units), one entry per unit.

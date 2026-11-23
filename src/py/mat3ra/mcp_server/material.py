@@ -4,7 +4,10 @@ from mat3ra.api_client.tools.material import get_or_create_material
 from mat3ra.made.material import Material
 from mat3ra.standata.materials import Materials
 
+from .server import app
 
+
+@app.tool()
 def get_material(query: str) -> dict:
     """
     Returns the Standata material whose name, filename or mp-/2dm- id equals query; else raises with candidates.
@@ -20,6 +23,7 @@ def get_material(query: str) -> dict:
     return matches[0]
 
 
+@app.tool()
 def save_material(query: str) -> dict:
     """
     Saves get_material(query) to the signed-in account, reusing an identical material; returns its id, name, page URL.

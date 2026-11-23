@@ -5,7 +5,7 @@ import time
 from unittest.mock import MagicMock
 
 import pytest
-from mat3ra.api_client.tools import token_store
+from mat3ra.api_client.tools.auth import token as token_store
 from mat3ra.api_client.tools.auth import get_oidc_base_url
 
 from mat3ra.mcp_server import auth

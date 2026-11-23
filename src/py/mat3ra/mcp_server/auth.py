@@ -6,7 +6,9 @@ from mat3ra.api_client.tools.auth import (
     request_token_data,
     store_token_data_in_environment,
 )
-from mat3ra.api_client.tools.token_store import add_token_to_cache, get_token_from_cache, read, write
+from mat3ra.api_client.tools.auth.token import add_token_to_cache, get_token_from_cache, read, write
+
+from .server import app
 
 device_flow_state_by_oidc_base_url = {}
 
@@ -39,6 +41,7 @@ async def finish_device_login(oidc_base_url: str) -> None:
     await write(token_cache)
 
 
+@app.tool()
 async def login() -> dict:
     """
     Signs in to Mat3ra; returns the account name, or a URL and code to confirm in a browser, then call again.
