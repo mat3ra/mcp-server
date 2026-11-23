@@ -1,6 +1,13 @@
 import os
 
 from mcp.server.fastmcp import FastMCP
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
+
+LIST_TOOLS_REQUEST = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+CALL_TOOL_REQUEST = (
+    '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_material","arguments":{"query":"nickel"}}}'
+)
 
 app = FastMCP(
     "mat3ra",
@@ -10,4 +17,23 @@ app = FastMCP(
         "job_status; once it is finished, read the result with get_property."
     ),
     port=int(os.environ.get("FASTMCP_PORT", 8000)),
+    stateless_http=True,
+    json_response=True,
 )
+
+
+@app.custom_route("/", methods=["GET"])
+async def describe(request: Request) -> PlainTextResponse:
+    """
+    Returns what this server is, its MCP address, the curl lines that list and call its tools, and the call order.
+    """
+    mcp_url = request.url.replace(path=app.settings.streamable_http_path)
+    curl = f"curl -s {mcp_url} -H 'Content-Type: application/json' -H 'Accept: application/json' -d"
+    return PlainTextResponse(
+        "Mat3ra MCP server: tools to find materials and run calculations on the Mat3ra platform.\n"
+        f"MCP address: {mcp_url}\n"
+        "An MCP client can add this address as an HTTP MCP server. Otherwise, each tool call is one POST:\n"
+        f"List the tools:\n{curl} '{LIST_TOOLS_REQUEST}'\n"
+        f"Call a tool:\n{curl} '{CALL_TOOL_REQUEST}'\n"
+        f"{app.instructions}\n"
+    )
