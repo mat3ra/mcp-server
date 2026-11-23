@@ -18,3 +18,11 @@ def test_main(case, monkeypatch):
     runpy.run_module("mat3ra.mcp_server")
 
     run.assert_called_once_with(transport=case["transport"])
+
+
+def test_host(monkeypatch):
+    monkeypatch.setenv("FASTMCP_HOST", "0.0.0.0")
+
+    server = runpy.run_module("mat3ra.mcp_server.server")
+
+    assert server["app"].settings.host == "0.0.0.0"

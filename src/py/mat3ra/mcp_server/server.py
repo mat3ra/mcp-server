@@ -17,6 +17,7 @@ app = FastMCP(
         "page link; submit it with submit_job; report its status with job_status; once it is finished, read the "
         "result with get_property."
     ),
+    host=os.environ.get("FASTMCP_HOST", "127.0.0.1"),
     port=int(os.environ.get("FASTMCP_PORT", 8000)),
     stateless_http=True,
     json_response=True,
