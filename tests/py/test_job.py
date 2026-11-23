@@ -19,10 +19,16 @@ JOB = Job(
 )
 SILICON = Materials.get_by_name_first_match("Silicon")
 CREATE_JOB_CASES = [
-    {"material_ids": ["m-1"], "workflow_name": "total_energy", "workflow": "Total Energy"},
+    {
+        "material_ids": ["m-1"],
+        "workflow_name": "total_energy",
+        "application_name": "espresso",
+        "workflow": "Total Energy",
+    },
     {
         "material_ids": ["m-1", "m-2", "m-3"],
         "workflow_name": "valence_band_offset",
+        "application_name": "",
         "workflow": "Valence Band Offset (2D)",
     },
 ]
@@ -39,7 +45,9 @@ def test_create_job(case, client, monkeypatch):
     api_client_create_job = MagicMock(return_value=JOB)
     monkeypatch.setattr(mat3ra.api_client.tools.job, "create_job", api_client_create_job)
 
-    result = create_job(case["material_ids"], case["workflow_name"], "Job", "cluster-001", QueueName.OF, 4)
+    result = create_job(
+        case["material_ids"], case["workflow_name"], "Job", "cluster-001", QueueName.OF, 4, case["application_name"]
+    )
 
     arguments = api_client_create_job.call_args.kwargs
     compute = arguments["compute"].to_dict()
@@ -60,7 +68,7 @@ def test_create_job_compute_defaults(client, monkeypatch):
     api_client_create_job = MagicMock(return_value=JOB)
     monkeypatch.setattr(mat3ra.api_client.tools.job, "create_job", api_client_create_job)
 
-    create_job(["m-1"], "total_energy", "Job")
+    create_job(["m-1"], "total_energy", "Job", application_name="espresso")
 
     compute = api_client_create_job.call_args.kwargs["compute"].to_dict()
     assert (compute["cluster"]["fqdn"], compute["queue"], compute["ppn"]) == (CLUSTER["hostname"], "D", 1)

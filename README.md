@@ -57,7 +57,8 @@ curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept
 | `login()` | Signs in with a device login; returns the account name, or a URL and code to confirm, then call again. |
 | `get_material(query)` | Returns the Standata material whose name, filename, id, formula or common name is the query, e.g. `nickel` or `GaAs`. |
 | `save_material(query)` | Saves the Standata material `get_material(query)` returns to the signed-in account, reusing an identical material; returns the `material_id` `create_job` takes, its name and page URL. |
-| `create_job(material_ids, workflow_name, job_name, cluster_name="", queue_name="D", processors_per_node=1)` | Creates an unsubmitted job from account materials and a Standata workflow, on the account's first cluster unless one is named; returns its id, name and page URL. |
+| `get_workflows(query="", application_name="")` | Returns the name and application of the Standata workflows whose filename contains the query, e.g. `total_energy`, of the application if named, e.g. `espresso`. |
+| `create_job(material_ids, workflow_name, job_name, cluster_name="", queue_name="D", processors_per_node=1, application_name="")` | Creates an unsubmitted job from account materials and the Standata workflow with that name, or the only one whose filename contains it, of the application if named, on the account's first cluster unless one is named; returns its id, name and page URL. |
 | `submit_job(job_id)` | Submits the job to its cluster queue. |
 | `job_status(job_id)` | Returns the job's status and compute errors. |
 | `get_property(job_id, property_name)` | Returns the job's stored data for the property, e.g. value and units. |

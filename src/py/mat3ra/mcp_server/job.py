@@ -3,10 +3,10 @@ from mat3ra.api_client import APIClient
 from mat3ra.api_client.constants import _build_base_url
 from mat3ra.ide.compute import Compute, QueueName
 from mat3ra.made.material import Material
-from mat3ra.standata.workflows import WorkflowStandata
 from mat3ra.wode.workflows import Workflow
 
 from .server import app
+from .workflow import get_workflow
 
 
 @app.tool()
@@ -17,6 +17,7 @@ def create_job(
     cluster_name: str = "",
     queue_name: QueueName = QueueName.D,
     processors_per_node: int = Compute.model_fields["ppn"].default,
+    application_name: str = "",
 ) -> dict:
     """
     Creates an unsubmitted job from account materials and a Standata workflow; returns its id, name and page URL.
@@ -27,7 +28,7 @@ def create_job(
     job = mat3ra.api_client.tools.job.create_job(
         api_client=client,
         materials=[Material.create(client.materials.get(material_id)) for material_id in material_ids],
-        workflow=Workflow.create(WorkflowStandata.get_by_name_first_match(workflow_name)),
+        workflow=Workflow.create(get_workflow(workflow_name, application_name)),
         project_id=client.projects.list({"isDefault": True, "owner._id": owner_id})[0]["_id"],
         owner_id=owner_id,
         prefix=job_name,
