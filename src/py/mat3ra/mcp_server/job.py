@@ -14,16 +14,13 @@ def create_job(
     queue_name: QueueName,
     processors_per_node: int,
 ) -> dict:
-    """
-    Creates an unsubmitted job in the account's default project from account materials and the Standata workflow
-    best matching workflow_name (e.g. "total_energy", "vasp band_structure"); returns its id, name and page URL.
-    """
+    """Creates an unsubmitted job from account materials and a Standata workflow; returns its id, name and page URL."""
     client = APIClient.authenticate()
     owner_id = client.my_account.id
     cluster = next(cluster for cluster in client.clusters.list() if cluster_name in cluster["hostname"])
     job = mat3ra.notebooks_utils.job.create_job(
         api_client=client,
-        materials=[client.materials.get(material_id) for material_id in material_ids],
+        materials=[{"_id": material_id} for material_id in material_ids],
         workflow=Workflow.create(WorkflowStandata.get_by_name_first_match(workflow_name)),
         project_id=client.projects.list({"isDefault": True, "owner._id": owner_id})[0]["_id"],
         owner_id=owner_id,

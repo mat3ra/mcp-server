@@ -34,11 +34,10 @@ async def finish_device_login(oidc_base_url: str) -> None:
 
 
 async def login() -> dict:
-    """
-    Signs in to the Mat3ra platform and returns the signed-in account name; when a login is needed, returns a
-    verification URL and user code to confirm in the browser, then call login again.
-    """
+    """Signs in to Mat3ra; returns the account name, or a URL and code to confirm in a browser, then call again."""
     oidc_base_url = get_oidc_base_url()
+    if oidc_base_url in device_flow_state_by_oidc_base_url:
+        await finish_device_login(oidc_base_url)
     token_data = await load_token(oidc_base_url)
     if token_data is None:
         return start_device_login(oidc_base_url)

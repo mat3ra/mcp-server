@@ -25,7 +25,6 @@ def test_create_job(case, client, monkeypatch):
     client.my_account.id = "account-id"
     client.clusters.list.return_value = [CLUSTER]
     client.projects.list.return_value = [{"_id": "project-id"}]
-    client.materials.get.side_effect = lambda material_id: {"_id": material_id}
     notebooks_utils_create_job = MagicMock(return_value=JOB)
     monkeypatch.setattr(mat3ra.notebooks_utils.job, "create_job", notebooks_utils_create_job)
 
