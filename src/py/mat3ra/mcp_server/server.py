@@ -5,7 +5,7 @@ from mcp.server.fastmcp import FastMCP
 
 from .auth import login
 from .job import create_job, get_property, job_status, submit_job
-from .material import get_material
+from .material import get_material, save_material
 
 
 class PlatformTool:
@@ -28,5 +28,5 @@ class PlatformTool:
 
 
 app = FastMCP("mat3ra")
-for tool in (login, get_material, create_job, submit_job, job_status, get_property):
+for tool in (login, get_material, save_material, create_job, submit_job, job_status, get_property):
     app.add_tool(PlatformTool(tool))

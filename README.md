@@ -30,6 +30,7 @@ The server speaks MCP over stdio. In an MCP client configuration, e.g. `.mcp.jso
 |---|---|
 | `login()` | Signs in with a device login; returns the account name, or a URL and code to confirm, then call again. |
 | `get_material(query)` | Returns the Standata material whose name, filename or mp-/2dm- id equals the query. |
+| `save_material(query)` | Saves the Standata material `get_material(query)` returns to the signed-in account, reusing an identical material; returns its id, name and page URL. |
 | `create_job(material_ids, workflow_name, job_name, cluster_name, queue_name, processors_per_node)` | Creates an unsubmitted job from account materials and a Standata workflow; returns its id, name and page URL. |
 | `submit_job(job_id)` | Submits the job to its cluster queue. |
 | `job_status(job_id)` | Returns the job's status and compute errors. |

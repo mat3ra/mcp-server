@@ -1,3 +1,7 @@
+from mat3ra.api_client import APIClient
+from mat3ra.api_client.constants import _build_base_url
+from mat3ra.api_client.tools.material import get_or_create_material
+from mat3ra.made.material import Material
 from mat3ra.standata.materials import Materials
 
 
@@ -14,3 +18,17 @@ def get_material(query: str) -> dict:
         candidates = [material["name"] for material in Materials.get_by_name(query)]
         raise ValueError(f"'{query}' matches {len(matches)} Standata materials exactly. Candidates: {candidates}")
     return matches[0]
+
+
+def save_material(query: str) -> dict:
+    """
+    Saves get_material(query) to the signed-in account, reusing an identical material; returns its id, name, page URL.
+    """
+    client = APIClient.authenticate()
+    material = get_or_create_material(client, Material.create(get_material(query)), client.my_account.id)
+    material_path = f"/{material['owner']['slug']}/materials/{material['_id']}"
+    return {
+        "material_id": material["_id"],
+        "name": material["name"],
+        "page_url": _build_base_url(client.host, client.port, client.secure, material_path),
+    }

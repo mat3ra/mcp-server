@@ -2,12 +2,22 @@ from unittest.mock import MagicMock
 
 import mat3ra.api_client.tools.job
 import pytest
-from mat3ra.ide.compute import QueueName
+from mat3ra.ide.compute import Compute, QueueName
+from mat3ra.jode import Job
+from mat3ra.standata.materials import Materials
 
 from mat3ra.mcp_server.job import create_job, get_property, job_status, submit_job
 
 CLUSTER = {"hostname": "cluster-001.mat3ra.com", "queues": [{"name": "OF", "maxPPN": 8, "maxNodes": 1}]}
-JOB = {"_id": "job-id", "name": "Job", "owner": {"slug": "account-slug"}, "_project": {"slug": "project-slug"}}
+JOB = Job(
+    _id="job-id",
+    name="Job",
+    status="pre-submission",
+    owner={"slug": "account-slug"},
+    _project={"_id": "project-id", "slug": "project-slug"},
+    compute=Compute(queue=QueueName.OF).to_dict(),
+)
+SILICON = Materials.get_by_name_first_match("Silicon")
 CREATE_JOB_CASES = [
     {"material_ids": ["m-1"], "workflow_name": "total_energy", "workflow": "Total Energy"},
     {
@@ -25,15 +35,16 @@ def test_create_job(case, client, monkeypatch):
     client.my_account.id = "account-id"
     client.clusters.list.return_value = [CLUSTER]
     client.projects.list.return_value = [{"_id": "project-id"}]
+    client.materials.get.side_effect = lambda material_id: {**SILICON, "_id": material_id}
     api_client_create_job = MagicMock(return_value=JOB)
     monkeypatch.setattr(mat3ra.api_client.tools.job, "create_job", api_client_create_job)
 
     result = create_job(case["material_ids"], case["workflow_name"], "Job", "cluster-001", QueueName.OF, 4)
 
     arguments = api_client_create_job.call_args.kwargs
-    compute = arguments["compute"]
-    assert arguments["workflow"]["name"] == case["workflow"]
-    assert [material["_id"] for material in arguments["materials"]] == case["material_ids"]
+    compute = arguments["compute"].to_dict()
+    assert arguments["workflow"].name == case["workflow"]
+    assert [material.id for material in arguments["materials"]] == case["material_ids"]
     assert (arguments["project_id"], arguments["owner_id"], arguments["prefix"]) == ("project-id", "account-id", "Job")
     assert (compute["cluster"]["fqdn"], compute["queue"], compute["ppn"]) == (CLUSTER["hostname"], "OF", 4)
     assert result == {
