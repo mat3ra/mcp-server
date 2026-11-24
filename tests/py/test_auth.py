@@ -37,7 +37,7 @@ def test_login(case, client, monkeypatch, tmp_path):
     oidc_base_url = get_oidc_base_url()
     token_cache = {oidc_base_url: {**TOKEN_DATA, "expires_at": time.time() + 3600}} if case["cached"] else {}
     (tmp_path / "oidc_token_cache.json").write_text(json.dumps(token_cache))
-    monkeypatch.setattr(token_store, "_FILE_PATH", str(tmp_path / "oidc_token_cache.json"))
+    monkeypatch.setattr(token_store, "OIDC_TOKEN_CACHE_FILENAME", str(tmp_path / "oidc_token_cache.json"))
     monkeypatch.setenv("OIDC_ACCESS_TOKEN", "")
     monkeypatch.setattr(auth, "device_flow_state_by_oidc_base_url", {})
     request_device_flow_state = MagicMock(return_value=DEVICE_FLOW_STATE)

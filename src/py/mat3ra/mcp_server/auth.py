@@ -1,12 +1,14 @@
 from mat3ra.api_client import CLIENT_ID, SCOPE, APIClient
-from mat3ra.api_client.tools.auth import (
-    get_oidc_base_url,
+from mat3ra.api_client.tools.auth import get_oidc_base_url, request_device_flow_state
+from mat3ra.api_client.tools.auth.token import (
+    add_token_to_cache,
+    get_token_from_cache,
     get_token_request_form_data,
-    request_device_flow_state,
+    read,
     request_token_data,
     store_token_data_in_environment,
+    write,
 )
-from mat3ra.api_client.tools.auth.token import add_token_to_cache, get_token_from_cache, read, write
 
 from .server import app
 
