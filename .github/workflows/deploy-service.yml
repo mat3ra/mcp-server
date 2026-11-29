@@ -1,0 +1,247 @@
+name: deploy-service
+
+# Deploys the image to Cloud Run as the public Mat3ra MCP server, mapped to mcp.mat3ra.com.
+#
+# Anyone can reach the service: Google's front door lets every request through
+# (--allow-unauthenticated), and the server holds no login of its own. Each caller acts with the
+# API token their own request carries (X-Account-Id and X-Auth-Token), which the platform checks.
+# The image is built to run that way and no other — see the Dockerfile.
+#
+# Credentials for the deploy come from Workload Identity Federation: GitHub's OIDC token is
+# exchanged for Google credentials, so no cloud key is stored in this repository.
+#
+# Manual on purpose: replacing what people are connected to is a decision, not a side effect of a
+# push. One-time project setup, the repository variables read below, and how to connect are in
+# docs/hosted-service.md.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-service
+  # A second run waits for the first: a deploy cancelled halfway leaves a pushed image and an
+  # unchanged service, which reads as success from the registry and failure from the URL.
+  cancel-in-progress: false
+
+env:
+  SERVICE_NAME: mcp-server
+  IMAGE_NAME: mcp-server
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # Exchanged for Google credentials (Workload Identity Federation).
+      id-token: write
+      # Records the live URL as a GitHub Deployment, so the running service is reachable from the
+      # repository's Environments panel and from the commit that produced it.
+      deployments: write
+    env:
+      # Repository variables (Settings → Secrets and variables → Actions → Variables), read once
+      # here so the scripts below use plain shell variables.
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GCP_ARTIFACT_REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      GCP_DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      GCP_RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      # Optional: without it the service is deployed and reachable at its run.app URL only.
+      GCP_SERVICE_DOMAIN: ${{ vars.GCP_SERVICE_DOMAIN }}
+
+    steps:
+      - name: Check the deployment configuration is present
+        # Checked up front so a missing variable fails in seconds with its name, not minutes in
+        # with a permission error that does not say what to fix.
+        run: |
+          missing=0
+          for variable_name in GCP_PROJECT_ID GCP_REGION GCP_ARTIFACT_REPOSITORY \
+              GCP_WORKLOAD_IDENTITY_PROVIDER GCP_DEPLOY_SERVICE_ACCOUNT \
+              GCP_RUNTIME_SERVICE_ACCOUNT; do
+            if [ -z "${!variable_name}" ]; then
+              echo "::error::Repository variable $variable_name is not set — see docs/hosted-service.md"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          # Domain mappings take --region only in the beta track, and the runner's gcloud does not
+          # carry that component unless asked.
+          install_components: beta
+
+      - name: Configure docker for Artifact Registry
+        run: gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
+
+      - name: Build and push the image
+        id: image
+        # No layer cache on purpose. The dependencies in pyproject.toml are unpinned, so a deploy
+        # should resolve what is released today rather than what an earlier build happened to
+        # cache, and the image is small enough that the cache would save little.
+        run: |
+          image="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$GCP_ARTIFACT_REPOSITORY/$IMAGE_NAME"
+          docker build --tag "$image:$GITHUB_SHA" --tag "$image:latest" .
+          docker push --all-tags "$image"
+          echo "uri=$image:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to Cloud Run
+        env:
+          IMAGE_URI: ${{ steps.image.outputs.uri }}
+        # --allow-unauthenticated: the service is public; who a caller is gets decided by the
+        # platform from the token in their request, not by Google at the door.
+        #
+        # The runtime service account holds no roles. The container calls the platform over the
+        # internet with the caller's own token and needs nothing from this project.
+        #
+        # --concurrency 8: the tools are synchronous, so one call waiting on the platform holds up
+        # every other request on its instance. A low limit makes Cloud Run add an instance instead
+        # of queueing callers behind each other. Safe because nothing is kept between requests.
+        run: |
+          gcloud run deploy "$SERVICE_NAME" \
+            --project "$GCP_PROJECT_ID" \
+            --region "$GCP_REGION" \
+            --image "$IMAGE_URI" \
+            --allow-unauthenticated \
+            --service-account "$GCP_RUNTIME_SERVICE_ACCOUNT" \
+            --memory 1Gi \
+            --cpu 1 \
+            --concurrency 8 \
+            --min-instances 0 \
+            --max-instances 3 \
+            --timeout 300
+
+      - name: Check the service answers publicly
+        id: service
+        # gcloud can finish a deploy with only a warning when it fails to open the service to the
+        # public, which an organisation policy restricting IAM members to its own domain causes.
+        # Asking the service itself is what tells a public deployment from a private one.
+        #
+        # The second check is the one that matters most: a server offering `login` keeps one
+        # login for every caller, and must never be what is running here.
+        run: |
+          service_url=$(gcloud run services describe "$SERVICE_NAME" \
+            --project "$GCP_PROJECT_ID" \
+            --region "$GCP_REGION" \
+            --format "value(status.url)")
+          echo "url=$service_url" >> "$GITHUB_OUTPUT"
+
+          # The grant of public access can take a few seconds to apply after the first deploy.
+          if ! curl --fail --silent --show-error --output /dev/null \
+              --retry 6 --retry-delay 5 --retry-all-errors "$service_url/"; then
+            echo "::error::$service_url/ does not answer an anonymous request. If the deploy step warned that setting the IAM policy failed, replace --allow-unauthenticated with --no-invoker-iam-check — see docs/hosted-service.md"
+            exit 1
+          fi
+
+          tool_names=$(curl --fail --silent --show-error "$service_url/mcp" \
+            --header "Content-Type: application/json" \
+            --header "Accept: application/json" \
+            --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+            | jq --raw-output '.result.tools[].name')
+          echo "Tools offered: $(echo "$tool_names" | paste -sd ' ' -)"
+          if [ -z "$tool_names" ]; then
+            echo "::error::$service_url/mcp lists no tools"
+            exit 1
+          fi
+          if echo "$tool_names" | grep --quiet --line-regexp login; then
+            echo "::error::The deployed server offers the login tool, so every caller would share one login. MAT3RA_MCP_CREDENTIAL_SOURCE must be request_headers, as the Dockerfile sets it."
+            exit 1
+          fi
+
+      - name: Map the custom domain
+        # Runs only when GCP_SERVICE_DOMAIN is set. Prerequisite (once): the domain is verified
+        # in Google Search Console with the deployer service account added as a verified owner —
+        # Cloud Run refuses a mapping from a caller who cannot prove ownership of the domain.
+        if: vars.GCP_SERVICE_DOMAIN != ''
+        run: |
+          if ! gcloud beta run domain-mappings describe \
+              --domain "$GCP_SERVICE_DOMAIN" \
+              --project "$GCP_PROJECT_ID" \
+              --region "$GCP_REGION" >/dev/null 2>&1; then
+            gcloud beta run domain-mappings create \
+              --service "$SERVICE_NAME" \
+              --domain "$GCP_SERVICE_DOMAIN" \
+              --project "$GCP_PROJECT_ID" \
+              --region "$GCP_REGION"
+          fi
+          # The mapping says which DNS record it needs. Put it where the person running the
+          # workflow will see it instead of leaving it in the gcloud output.
+          records=$(gcloud beta run domain-mappings describe \
+            --domain "$GCP_SERVICE_DOMAIN" \
+            --project "$GCP_PROJECT_ID" \
+            --region "$GCP_REGION" \
+            --format json \
+            | jq --raw-output '.status.resourceRecords[]? | "| \(.name // "@") | \(.type) | \(.rrdata) |"')
+          {
+            echo "### DNS records for $GCP_SERVICE_DOMAIN"
+            echo ""
+            if [ -n "$records" ]; then
+              echo "| name | type | value |"
+              echo "| --- | --- | --- |"
+              echo "$records"
+            else
+              echo "_No records reported yet — run the workflow again once the mapping is ready._"
+            fi
+            echo ""
+            echo "The certificate is issued automatically once DNS resolves; the first one can take"
+            echo "from minutes up to an hour."
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report what was deployed
+        id: report
+        env:
+          SERVICE_URL: ${{ steps.service.outputs.url }}
+          IMAGE_URI: ${{ steps.image.outputs.uri }}
+        run: |
+          if [ -n "$GCP_SERVICE_DOMAIN" ]; then
+            address="https://$GCP_SERVICE_DOMAIN/mcp"
+          else
+            address="$SERVICE_URL/mcp"
+          fi
+          echo "address=$address" >> "$GITHUB_OUTPUT"
+          {
+            echo "### $SERVICE_NAME"
+            echo ""
+            echo "\`$address\` — public; each request carries its caller's \`X-Account-Id\` and"
+            echo "\`X-Auth-Token\` (see docs/hosted-service.md)."
+            echo ""
+            echo "- Cloud Run URL: \`$SERVICE_URL/mcp\`"
+            echo "- image: \`$IMAGE_URI\`"
+            echo "- built from: \`$GITHUB_REF_NAME\` at \`$GITHUB_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record the deployment on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADDRESS: ${{ steps.report.outputs.address }}
+        # `required_contexts: []` is load-bearing: without it GitHub refuses to create a
+        # deployment until every commit status on the ref has passed, a race this workflow cannot
+        # win when it runs beside the checks of the same commit.
+        run: |
+          deployment_id=$(jq --null-input --arg ref "$GITHUB_SHA" '{
+              ref: $ref,
+              environment: "mcp-server",
+              auto_merge: false,
+              required_contexts: [],
+              description: "Mat3ra MCP server on Cloud Run"
+            }' | gh api --method POST "repos/$GITHUB_REPOSITORY/deployments" --input - --jq '.id')
+
+          jq --null-input --arg address "$ADDRESS" '{
+              state: "success",
+              environment_url: $address,
+              description: "Public; callers send their own API token headers."
+            }' | gh api --method POST \
+              "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" --input - >/dev/null
+
+          echo "Recorded deployment $deployment_id -> $ADDRESS"
