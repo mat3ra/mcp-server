@@ -9,7 +9,7 @@
 # docs/hosted-service.md shows the same for a local environment.
 
 # mat3ra/api-client#53 — the tools subpackage (mat3ra.api_client.tools)
-mat3ra-api-client[tools] @ https://github.com/mat3ra/api-client/archive/14e0ca27a3e7d9ed142bc65e5557bae5010bb8e0.zip
+mat3ra-api-client[tools] @ https://github.com/mat3ra/api-client/archive/d4d0de903d65b49bf5c83cddfbb51912fe81a116.zip
 
 # mat3ra/wode#178 — mat3ra.wode.tools, which the api-client commit above imports
 mat3ra-wode[tools] @ https://github.com/mat3ra/wode/archive/977ecf59200da833a576a377b97be04640a87235.zip
