@@ -1,0 +1,98 @@
+import os
+from abc import ABC, abstractmethod
+
+from mat3ra.api_client import APIClient, AuthContext
+from mcp.server.lowlevel.server import request_ctx
+
+CREDENTIAL_SOURCE_ENV_VAR = "MAT3RA_MCP_CREDENTIAL_SOURCE"
+ACCOUNT_ID_HEADER = "X-Account-Id"
+AUTH_TOKEN_HEADER = "X-Auth-Token"
+
+
+class CredentialSource(ABC):
+    """
+    Where the Mat3ra credentials of a tool call come from.
+    """
+
+    sign_in_instruction: str
+
+    @abstractmethod
+    def get_api_client(self) -> APIClient:
+        """
+        Returns the API client the current tool call acts with.
+        """
+
+    def register_tools(self) -> None:
+        """
+        Registers the tools a caller signs in with; none unless the source has one.
+        """
+
+
+class EnvironmentCredentialSource(CredentialSource):
+    """
+    The login saved on this machine, shared by every call: for a server only its owner can reach.
+    """
+
+    sign_in_instruction = "log in with login"
+
+    def get_api_client(self) -> APIClient:
+        """
+        Returns the API client of the login the login tool stored in the environment.
+        """
+        return APIClient.authenticate()
+
+    def register_tools(self) -> None:
+        """
+        Registers the login tool.
+        """
+        from . import auth  # noqa: F401
+
+
+class RequestHeaderCredentialSource(CredentialSource):
+    """
+    The API token each request carries in its headers: the server stores none, so no caller acts as another.
+    """
+
+    sign_in_instruction = (
+        f"sign-in is the {ACCOUNT_ID_HEADER} and {AUTH_TOKEN_HEADER} headers the MCP client sends, ask the user to "
+        "set them if a tool reports them missing"
+    )
+
+    def get_api_client(self) -> APIClient:
+        """
+        Returns the API client of the account whose API token the calling request carries, or raises without one.
+        """
+        request = request_ctx.get().request
+        headers = request.headers if request else {}
+        account_id, auth_token = headers.get(ACCOUNT_ID_HEADER), headers.get(AUTH_TOKEN_HEADER)
+        if not (account_id and auth_token):
+            raise ValueError(
+                f"This server acts with the API token each request carries. Set the {ACCOUNT_ID_HEADER} and "
+                f"{AUTH_TOKEN_HEADER} headers in the MCP client configuration."
+            )
+        environment = APIClient.env()
+        return APIClient(
+            host=environment.host,
+            port=environment.port,
+            version=environment.version,
+            secure=environment.secure,
+            auth=AuthContext(account_id=account_id, auth_token=auth_token),
+        )
+
+
+CREDENTIAL_SOURCE_CLASS_BY_NAME = {
+    "environment": EnvironmentCredentialSource,
+    "request_headers": RequestHeaderCredentialSource,
+}
+
+
+def create_credential_source(name: str) -> CredentialSource:
+    """
+    Returns the credential source with that name, or raises with the names there are.
+    """
+    if name not in CREDENTIAL_SOURCE_CLASS_BY_NAME:
+        raise ValueError(f"'{name}' is not a credential source. Sources: {sorted(CREDENTIAL_SOURCE_CLASS_BY_NAME)}")
+    return CREDENTIAL_SOURCE_CLASS_BY_NAME[name]()
+
+
+credential_source = create_credential_source(os.environ.get(CREDENTIAL_SOURCE_ENV_VAR, "environment"))

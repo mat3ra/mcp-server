@@ -1,0 +1,19 @@
+# What the server needs that PyPI cannot yet supply the way pyproject.toml names it.
+#
+# Every line is temporary. Delete a line once the release it waits for is published, and delete
+# this file with its last line. The archives are commit snapshots of open pull requests: bump the
+# commit when a pull request moves, in step with the others.
+#
+# A commit archive carries no git metadata, and these packages take their version from git tags,
+# so the version has to be supplied when installing. The Dockerfile does that, and
+# docs/hosted-service.md shows the same for a local environment.
+
+# mat3ra/api-client#53 — the tools subpackage (mat3ra.api_client.tools)
+mat3ra-api-client[tools] @ https://github.com/mat3ra/api-client/archive/14e0ca27a3e7d9ed142bc65e5557bae5010bb8e0.zip
+
+# mat3ra/wode#178 — mat3ra.wode.tools, which the api-client commit above imports
+mat3ra-wode[tools] @ https://github.com/mat3ra/wode/archive/977ecf59200da833a576a377b97be04640a87235.zip
+
+# mat3ra-jode 2026.10.22.post0 imports JobBaseSchema from mat3ra.esse.models.job.base, which the
+# esse releases after this one no longer define there. Drop once jode follows esse.
+mat3ra-esse==2026.11.1.post0
