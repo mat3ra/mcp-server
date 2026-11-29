@@ -12,11 +12,18 @@ FROM python:3.11-slim
 # without any configuration is still safe to expose. The server's own default, "environment", is
 # one login shared by every caller — right for a server only its owner can reach, and never for
 # this image.
+#
+# FORWARDED_ALLOW_IPS: Cloud Run ends TLS in front of the container, so every request arrives over
+# plain HTTP with the scheme the caller used in X-Forwarded-Proto. uvicorn believes that header
+# only from loopback unless told otherwise, and without it the server gives its own address as
+# http:// on the page that tells people which lines to copy. Believing it from any source is safe
+# here: that page is the only thing the scheme changes.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     FASTMCP_HOST=0.0.0.0 \
-    MAT3RA_MCP_CREDENTIAL_SOURCE=request_headers
+    MAT3RA_MCP_CREDENTIAL_SOURCE=request_headers \
+    FORWARDED_ALLOW_IPS="*"
 
 WORKDIR /app
 

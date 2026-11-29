@@ -151,6 +151,14 @@ jobs:
             exit 1
           fi
 
+          # The container only ever sees plain HTTP, so this shows up nowhere but on a deployed
+          # service: the page people copy their commands from must give an https address.
+          if ! curl --fail --silent --show-error "$service_url/" \
+              | grep --quiet "^MCP address: https://"; then
+            echo "::error::$service_url/ gives its MCP address without https. The server must trust X-Forwarded-Proto: FORWARDED_ALLOW_IPS, as the Dockerfile sets it."
+            exit 1
+          fi
+
           tool_names=$(curl --fail --silent --show-error "$service_url/mcp" \
             --header "Content-Type: application/json" \
             --header "Accept: application/json" \
