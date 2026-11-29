@@ -144,8 +144,18 @@ Run the `deploy-service` workflow from the Actions tab, or:
 gh workflow run deploy-service.yml --repo mat3ra/mcp-server
 ```
 
-GitHub offers a manual run only for a workflow file that exists on the default branch. Once it
-does, a run can build any branch that also contains the file (`--ref BRANCH`).
+GitHub starts a manual run only for a workflow file that exists on the default branch; before
+that it answers `workflow deploy-service.yml not found on the default branch`. Once the file is
+there, a run can build any branch that also contains it (`--ref BRANCH`).
+
+Until then, the workflow also starts on a push to the branch `deploy/mcp-server`, which exists for
+nothing else. Pushing a commit there deploys that commit:
+
+```bash
+git push origin feature/SOF-8000-deploy:deploy/mcp-server
+```
+
+That trigger is temporary and goes with the merge that brings the workflow to `main`.
 
 The workflow builds the image, deploys it, then asks the service two things without credentials:
 that it answers at all, and that it does not offer `login`. The first catches a deployment that is

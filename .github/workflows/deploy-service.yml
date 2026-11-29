@@ -10,12 +10,20 @@ name: deploy-service
 # Credentials for the deploy come from Workload Identity Federation: GitHub's OIDC token is
 # exchanged for Google credentials, so no cloud key is stored in this repository.
 #
-# Manual on purpose: replacing what people are connected to is a decision, not a side effect of a
-# push. One-time project setup, the repository variables read below, and how to connect are in
-# docs/hosted-service.md.
+# Manual on purpose: replacing what people are connected to is a decision, not a side effect of an
+# ordinary push. One-time project setup, the repository variables read below, and how to connect
+# are in docs/hosted-service.md.
 
 on:
   workflow_dispatch:
+  # Temporary, until this file is on main. GitHub starts a manual run only for a workflow that
+  # exists on the default branch, so until then a push to deploy/mcp-server starts the same job:
+  #   git push origin HEAD:deploy/mcp-server
+  # Nothing else pushes to that branch, so a deploy is still a deliberate act. Remove this trigger
+  # with the merge that brings the workflow to main.
+  push:
+    branches:
+      - deploy/mcp-server
 
 concurrency:
   group: deploy-service
