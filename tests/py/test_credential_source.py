@@ -14,6 +14,7 @@ from mat3ra.mcp_server import job
 from mat3ra.mcp_server.credential_source import (
     ACCOUNT_ID_HEADER,
     AUTH_TOKEN_HEADER,
+    AUTHORIZATION_HEADER,
     CREDENTIAL_SOURCE_ENV_VAR,
     EnvironmentCredentialSource,
     RequestHeaderCredentialSource,
@@ -32,7 +33,29 @@ ENVIRONMENT_CASES = [
     {},
     {"OIDC_ACCESS_TOKEN": "environment-access-token", "ACCOUNT_ID": "environment-account", "AUTH_TOKEN": "token"},
 ]
-INCOMPLETE_HEADERS_CASES = [{}, {ACCOUNT_ID_HEADER: "account-one"}, {AUTH_TOKEN_HEADER: "token-one"}]
+API_TOKEN_HEADERS = {ACCOUNT_ID_HEADER: "account-one", AUTH_TOKEN_HEADER: "token-one"}
+ACCESS_TOKEN_HEADERS = {AUTHORIZATION_HEADER: "Bearer access-token-one"}
+ACCESS_TOKEN_PLATFORM_HEADERS = {"Authorization": "Bearer access-token-one"}
+SIGNED_IN_CASES = [
+    {"headers": ACCESS_TOKEN_HEADERS, "platform_headers": ACCESS_TOKEN_PLATFORM_HEADERS},
+    {
+        "headers": {AUTHORIZATION_HEADER.lower(): "Bearer access-token-one"},
+        "platform_headers": ACCESS_TOKEN_PLATFORM_HEADERS,
+    },
+    {"headers": {**ACCESS_TOKEN_HEADERS, **API_TOKEN_HEADERS}, "platform_headers": ACCESS_TOKEN_PLATFORM_HEADERS},
+    {"headers": {AUTHORIZATION_HEADER: "Bearer ", **API_TOKEN_HEADERS}, "platform_headers": API_TOKEN_HEADERS},
+    {
+        "headers": {AUTHORIZATION_HEADER: "Basic dXNlcjpwYXNz", **API_TOKEN_HEADERS},
+        "platform_headers": API_TOKEN_HEADERS,
+    },
+]
+INCOMPLETE_HEADERS_CASES = [
+    {},
+    {ACCOUNT_ID_HEADER: "account-one"},
+    {AUTH_TOKEN_HEADER: "token-one"},
+    {AUTHORIZATION_HEADER: "Bearer "},
+    {AUTHORIZATION_HEADER: "Basic dXNlcjpwYXNz"},
+]
 CREDENTIAL_SOURCE_CASES = [
     {"name": "environment", "class": EnvironmentCredentialSource, "sign_in_tools": {"login"}},
     {"name": "request_headers", "class": RequestHeaderCredentialSource, "sign_in_tools": set()},
@@ -120,13 +143,21 @@ def test_each_caller_acts_as_itself(environment, hosted_http_client, platform_cr
     assert [json.loads(result["content"][0]["text"])["status"] for result in results] == ["finished", "finished"]
 
 
+@pytest.mark.parametrize("case", SIGNED_IN_CASES)
+def test_signed_in_caller(case, hosted_http_client, platform_credentials):
+    result = call_job_status(hosted_http_client, case["headers"])
+
+    assert not result.get("isError")
+    assert platform_credentials == [case["platform_headers"]]
+
+
 @pytest.mark.parametrize("headers", INCOMPLETE_HEADERS_CASES)
 def test_incomplete_headers(headers, hosted_http_client, platform_credentials):
     result = call_job_status(hosted_http_client, headers)
 
     message = result["content"][0]["text"]
     assert result["isError"]
-    assert ACCOUNT_ID_HEADER in message and AUTH_TOKEN_HEADER in message
+    assert ACCOUNT_ID_HEADER in message and AUTH_TOKEN_HEADER in message and AUTHORIZATION_HEADER in message
     assert platform_credentials == []
 
 

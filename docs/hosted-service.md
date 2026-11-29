@@ -47,6 +47,18 @@ Without an MCP client, each tool call is one POST, as for the local server:
 curl -s https://mcp.mat3ra.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -H "X-Account-Id: $MAT3RA_ACCOUNT_ID" -H "X-Auth-Token: $MAT3RA_AUTH_TOKEN" -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"job_status","arguments":{"job_id":"JOB_ID"}}}'
 ```
 
+### Or with a signed-in access token
+
+Instead of the two headers, a request can carry `Authorization: Bearer ACCESS_TOKEN`, with the
+access token of a device login: the sign-in the local `login` tool and the api-examples notebooks
+use, confirmed in a browser. When a request has both, the access token wins. An access token
+expires and the server does not refresh it, so an API token suits a client
+configured once; an access token suits a quick check from a machine already signed in.
+
+```bash
+claude mcp add --transport http mat3ra https://mcp.mat3ra.com/mcp --header "Authorization: Bearer $MAT3RA_ACCESS_TOKEN"
+```
+
 A client that cannot send custom headers, such as a connector added in the claude.ai web app,
 cannot sign in this way. That needs the platform's sign-in page to work as an MCP authorization
 server, which it does not yet: it has no client registration, and its discovery document is served
@@ -224,7 +236,8 @@ and the matching variable from the `Dockerfile`.
 
 | Symptom | Cause |
 | --- | --- |
-| A tool answers "Set the X-Account-Id and X-Auth-Token headers" | The client sends no headers, or only one of them |
+| A tool answers "Set the X-Account-Id and X-Auth-Token headers" | The client sends neither an API token nor an access token, or only one of the two API token headers |
+| A tool answers `Error 401` with `Authorization: Bearer` | The access token expired; sign in again |
 | A tool answers `Error 401: You must be logged in to do this` | The token was deleted, or the account id is not the one the token belongs to |
 | The first call after a while is slow | Cold start with `--min-instances 0` |
 | Workflow: "Repository variable … is not set" | Section 3 |
