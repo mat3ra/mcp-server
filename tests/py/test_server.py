@@ -26,6 +26,13 @@ def test_describe(http_client):
     assert app.instructions in response.text
 
 
+def test_favicon(http_client):
+    response = http_client.get("/favicon.ico")
+
+    assert response.headers["content-type"] == "image/svg+xml"
+    assert response.text.startswith("<svg ")
+
+
 def test_call_tool(http_client):
     response = http_client.post(
         "/mcp",

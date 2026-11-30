@@ -34,6 +34,9 @@ git_describe_command = "git describe --tags --long"
 [tool.setuptools.packages.find]
 where = ["src/py"]
 
+[tool.setuptools.package-data]
+"mat3ra.mcp_server" = ["favicon.svg"]
+
 [tool.pytest.ini_options]
 pythonpath = [
     "src/py",
