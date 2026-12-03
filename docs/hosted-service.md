@@ -217,22 +217,7 @@ The certificate is issued on its own once DNS resolves, in minutes to an hour. `
 CAA records today. If one is ever added, it must allow `pki.goog` for this name or the certificate
 stays pending.
 
-## 6. Dependencies that are not released yet
-
-`requirements-unreleased.txt` lists what PyPI cannot yet supply the way `pyproject.toml` names it:
-commit archives of the open api-client and wode pull requests, and an older `mat3ra-esse` that the
-released `mat3ra-jode` still imports from. The image installs from it, and so can a local
-environment:
-
-```bash
-SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_API_CLIENT=2026.11.4.post1.dev0 SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_WODE=2026.11.24.post1.dev0 pip install -r requirements-unreleased.txt -e ".[tests]"
-```
-
-The two variables are needed because a commit archive has no git metadata to take a version from.
-When a pull request moves, change its commit in the file. When it is released, delete its line,
-and the matching variable from the `Dockerfile`.
-
-## 7. Troubleshooting
+## 6. Troubleshooting
 
 | Symptom | Cause |
 | --- | --- |
@@ -243,7 +228,7 @@ and the matching variable from the `Dockerfile`.
 | Workflow: "Repository variable … is not set" | Section 3 |
 | Workflow: `PERMISSION_DENIED` on the token exchange | The provider's condition does not name this repository, or `GCP_WORKLOAD_IDENTITY_PROVIDER` is not the full resource name |
 | Workflow: `iam.serviceaccounts.actAs` | The deployer lacks `roles/iam.serviceAccountUser` on the runtime service account |
-| Workflow: the image build fails listing tools | A pinned pull request moved, or a dependency released a change the pins do not account for — section 6 |
+| Workflow: the image build fails listing tools | The latest release of a dependency no longer provides a module the tools import |
 | Workflow: "does not answer an anonymous request" | The service is private — section 4 |
 | Workflow: "offers the login tool" | `MAT3RA_MCP_CREDENTIAL_SOURCE` was overridden on the service — section 2 |
 | Workflow: the domain mapping fails on verification | The deployer service account is not a verified owner of `mat3ra.com` — section 5 |
