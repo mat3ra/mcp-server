@@ -1,10 +1,12 @@
+import html
 import json
+import re
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 import pytest
 from starlette.testclient import TestClient
 
-from mat3ra.mcp_server.favicon import FAVICON_SVG
 from mat3ra.mcp_server.material import get_material
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
 
@@ -22,19 +24,23 @@ def http_client():
 
 def test_describe(http_client):
     response = http_client.get("/")
+    text = html.unescape(response.text)
 
-    assert response.headers["content-type"].startswith("text/plain")
-    assert f"curl -s {SERVER_URL}/mcp " in response.text
-    assert app.instructions in response.text
+    assert response.headers["content-type"].startswith("text/html")
+    assert f"\nMCP address: {SERVER_URL}/mcp\n" in text
+    assert f"\ncurl -s {SERVER_URL}/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d " in text
+    assert f"-d '{CALL_TOOL_REQUEST}'\n" in text
+    assert app.instructions in text
+    assert "$" not in text
 
 
 def test_favicon(http_client):
-    response = http_client.get("/favicon.ico")
+    page = http_client.get("/").text
+    icon_url = re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml,([^"]+)"', page).group(1)
+    icon = unquote(icon_url)
 
-    assert response.headers["content-type"] == "image/svg+xml"
-    assert response.text == FAVICON_SVG
-    assert ElementTree.fromstring(response.text).tag == "{http://www.w3.org/2000/svg}svg"
-    assert "prefers-color-scheme" in response.text
+    assert ElementTree.fromstring(icon).tag == "{http://www.w3.org/2000/svg}svg"
+    assert "prefers-color-scheme" in icon
 
 
 def test_call_tool(http_client):

@@ -35,8 +35,12 @@ COPY src/ ./src/
 RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
 
 # Starts the server as the entrypoint does, up to the point of listening, and lists its tools.
-# Two failures would otherwise wait for the first request from outside: a dependency missing a
-# module the tools import, and an image that offers the shared login.
+# Three failures would otherwise wait for the first request from outside: a dependency missing a
+# module the tools import, an image that offers the shared login, and a page the server serves
+# that never reached the installed package. The server reads html/index.html when it is imported,
+# so the last one fails here too: it passes every test run from a checkout, where the file is
+# read from the source tree, and only shows in a build like this one, which has no git metadata
+# to list the package's files from.
 RUN python -c "\
 import asyncio, runpy;\
 from mat3ra.mcp_server.server import app;\
