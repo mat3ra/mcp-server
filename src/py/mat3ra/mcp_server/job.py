@@ -4,7 +4,7 @@ from mat3ra.ide.compute import Compute, QueueName
 from mat3ra.made.material import Material
 from mat3ra.wode.workflows import Workflow
 
-from .credential_source import credential_source
+from .credentials import credential_source
 from .server import app
 from .workflow import get_workflow
 

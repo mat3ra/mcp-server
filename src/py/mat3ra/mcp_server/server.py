@@ -4,7 +4,7 @@ from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse, Response
 
-from .credential_source import credential_source
+from .credentials import credential_source
 from .favicon import FAVICON_MEDIA_TYPE, FAVICON_SVG
 
 FAVICON_HEADERS = {"Cache-Control": "public, max-age=86400"}

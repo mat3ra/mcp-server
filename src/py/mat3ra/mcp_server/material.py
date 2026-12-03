@@ -3,7 +3,7 @@ from mat3ra.api_client.tools.material import get_or_create_material
 from mat3ra.made.material import Material
 from mat3ra.standata.materials import Materials
 
-from .credential_source import credential_source
+from .credentials import credential_source
 from .server import app
 
 

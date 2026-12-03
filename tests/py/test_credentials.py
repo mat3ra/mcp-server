@@ -11,15 +11,10 @@ from mcp.shared.context import RequestContext
 from starlette.testclient import TestClient
 
 from mat3ra.mcp_server import job
-from mat3ra.mcp_server.credential_source import (
-    ACCOUNT_ID_HEADER,
-    AUTH_TOKEN_HEADER,
-    AUTHORIZATION_HEADER,
-    CREDENTIAL_SOURCE_ENV_VAR,
-    EnvironmentCredentialSource,
-    RequestHeaderCredentialSource,
-    create_credential_source,
-)
+from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
+from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
+from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
+from mat3ra.mcp_server.credentials.utils import ACCOUNT_ID_HEADER, AUTH_TOKEN_HEADER, AUTHORIZATION_HEADER
 
 SERVER_URL = "http://localhost:8000"
 JOB_STATUS_REQUEST = (
