@@ -1,25 +1,70 @@
+import copy
 import json
 import os
 import subprocess
 import sys
+from unittest.mock import MagicMock, create_autospec, patch
 
 import pytest
-from mat3ra.api_client.endpoints.jobs import JobEndpoints
+import requests
+from mat3ra.api_client.endpoints import BaseEndpoint
+from mat3ra.ide.compute import Compute, QueueName
+from mat3ra.jode import Job
+from mat3ra.standata.materials import Materials
 from mcp.server.fastmcp import FastMCP
 from mcp.server.lowlevel.server import request_ctx
 from mcp.shared.context import RequestContext
 from starlette.testclient import TestClient
 
-from mat3ra.mcp_server import job
+from mat3ra.mcp_server import job, material
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
 from mat3ra.mcp_server.credentials.utils import ACCOUNT_ID_HEADER, AUTH_TOKEN_HEADER, AUTHORIZATION_HEADER
 
 SERVER_URL = "http://localhost:8000"
-JOB_STATUS_REQUEST = (
-    '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"job_status","arguments":{"job_id":"job-id"}}}'
-)
+JOB_STATUS_CALL = {"name": "job_status", "arguments": {"job_id": "job-id"}}
+SAVE_MATERIAL_CALL = {"name": "save_material", "arguments": {"query": "nickel"}}
+ACCOUNT_TOOL_CALLS = [
+    SAVE_MATERIAL_CALL,
+    {
+        "name": "create_job",
+        "arguments": {
+            "material_ids": ["material-id"],
+            "workflow_name": "total_energy",
+            "job_name": "Job",
+            "application_name": "espresso",
+        },
+    },
+    {"name": "submit_job", "arguments": {"job_id": "job-id"}},
+    JOB_STATUS_CALL,
+    {"name": "get_property", "arguments": {"job_id": "job-id", "property_name": "total_energy"}},
+]
+PLATFORM_DATA_BY_REQUEST = {
+    ("GET", "jobs/job-id"): {"status": "finished", "compute": {}},
+    ("POST", "jobs/job-id/submit"): None,
+    ("GET", "properties"): [],
+    ("GET", "materials"): [],
+    ("PUT", "materials/create"): {"_id": "material-id", "name": "Ni", "owner": {"slug": "account-slug"}},
+    ("GET", "materials/material-id"): {**Materials.get_by_name_first_match("Silicon"), "_id": "material-id"},
+    ("GET", "other/clusters"): [{"hostname": "cluster-001.mat3ra.com", "queues": []}],
+    ("GET", "projects"): [{"_id": "project-id"}],
+    ("PUT", "jobs/create"): Job(
+        _id="job-id",
+        name="Job",
+        status="pre-submission",
+        owner={"slug": "account-slug"},
+        _project={"_id": "project-id", "slug": "project-slug"},
+        compute=Compute(queue=QueueName.D).to_dict(),
+    ).to_dict(),
+}
+BEARER_CALLERS = [
+    {"headers": {AUTHORIZATION_HEADER: "Bearer access-token-of-alice"}, "account_id": "alice-account-id"},
+    {"headers": {AUTHORIZATION_HEADER: "Bearer access-token-of-bob"}, "account_id": "bob-account-id"},
+]
+ACCOUNT_ID_BY_AUTHORIZATION = {
+    caller["headers"][AUTHORIZATION_HEADER]: caller["account_id"] for caller in BEARER_CALLERS
+}
 CALLERS = [
     {ACCOUNT_ID_HEADER: "account-one", AUTH_TOKEN_HEADER: "token-one"},
     {ACCOUNT_ID_HEADER: "account-two", AUTH_TOKEN_HEADER: "token-two"},
@@ -77,38 +122,78 @@ print(json.dumps({"tools": tools, "instructions": app.instructions}))
 @pytest.fixture(scope="module")
 def hosted_http_client():
     """
-    HTTP client of a server that offers job_status the way the hosted server does: stateless, one POST per call.
+    HTTP client of a server that offers the account tools the way the hosted server does: stateless, one POST per call.
     """
     hosted_app = FastMCP("mat3ra", stateless_http=True, json_response=True)
-    hosted_app.add_tool(job.job_status)
+    for tool in (material.save_material, job.create_job, job.submit_job, job.job_status, job.get_property):
+        hosted_app.add_tool(tool)
     with TestClient(hosted_app.streamable_http_app(), base_url=SERVER_URL) as http_client:
         yield http_client
 
 
+def get_platform_data(endpoint: BaseEndpoint, method: str, endpoint_path: str, params=None, data=None, headers=None):
+    """
+    Returns the data the platform answers an endpoint request with.
+    """
+    return copy.deepcopy(PLATFORM_DATA_BY_REQUEST[(method, endpoint_path)])
+
+
+def get_users_me(url: str, headers: dict, timeout: int) -> MagicMock:
+    """
+    Returns the platform's answer to /users/me: the default account of whoever the headers sign in as.
+    """
+    account_id = ACCOUNT_ID_BY_AUTHORIZATION.get(headers.get(AUTHORIZATION_HEADER), headers.get(ACCOUNT_ID_HEADER))
+    user_data = {"user": {"entity": {"defaultAccountId": account_id}}, "accounts": []}
+    return MagicMock(json=MagicMock(return_value={"data": user_data}))
+
+
 @pytest.fixture
-def platform_credentials(monkeypatch):
+def platform(monkeypatch):
     """
-    Credentials of each request that reaches the platform's jobs endpoint, with the job tools reading request headers.
+    The platform's endpoints and /users/me, mocked at the request, with the account tools reading request headers.
     """
-    credentials = []
-
-    def get_job(endpoints: JobEndpoints, job_id: str) -> dict:
-        credentials.append(endpoints.auth.get_headers())
-        return {"status": "finished", "compute": {}}
-
-    monkeypatch.setattr(JobEndpoints, "get", get_job)
+    platform = {
+        "endpoint_request": create_autospec(BaseEndpoint.request, side_effect=get_platform_data),
+        "users_me": MagicMock(side_effect=get_users_me),
+    }
+    monkeypatch.setattr(BaseEndpoint, "request", platform["endpoint_request"])
+    monkeypatch.setattr(requests, "get", platform["users_me"])
     monkeypatch.setattr(job, "credential_source", RequestHeaderCredentialSource())
+    monkeypatch.setattr(material, "credential_source", RequestHeaderCredentialSource())
+    return platform
+
+
+def pop_platform_credentials(platform: dict) -> list[dict]:
+    """
+    Returns the credentials of each platform request since the last call: endpoint requests, then /users/me.
+    """
+    credentials = [call.args[0].auth.get_headers() for call in platform["endpoint_request"].call_args_list]
+    credentials += [call.kwargs["headers"] for call in platform["users_me"].call_args_list]
+    platform["endpoint_request"].reset_mock()
+    platform["users_me"].reset_mock()
     return credentials
 
 
-def call_job_status(http_client: TestClient, headers: dict) -> dict:
+def get_owner_ids(platform: dict) -> list[str]:
     """
-    Returns the result of a job_status call sent with the headers.
+    Returns the owner account id each materials request names: in the query of a list, in the body of a create.
+    """
+    return [
+        json.loads(call.kwargs["params"]["query"])["owner._id"]
+        if call.args[1] == "GET"
+        else json.loads(call.kwargs["data"])["owner"]["_id"]
+        for call in platform["endpoint_request"].call_args_list
+    ]
+
+
+def call_tool(http_client: TestClient, headers: dict, tool_call: dict) -> dict:
+    """
+    Returns the result of a tool call sent with the headers.
     """
     response = http_client.post(
         "/mcp",
         headers={"Content-Type": "application/json", "Accept": "application/json", **headers},
-        content=JOB_STATUS_REQUEST,
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": tool_call},
     )
     return response.json()["result"]
 
@@ -127,33 +212,52 @@ def test_environment_api_client(client):
     assert EnvironmentCredentialSource().get_api_client() is client
 
 
+@pytest.mark.parametrize("tool_call", ACCOUNT_TOOL_CALLS, ids=[tool_call["name"] for tool_call in ACCOUNT_TOOL_CALLS])
 @pytest.mark.parametrize("environment", ENVIRONMENT_CASES)
-def test_each_caller_acts_as_itself(environment, hosted_http_client, platform_credentials, monkeypatch):
+def test_each_caller_acts_as_itself(environment, tool_call, hosted_http_client, platform, monkeypatch):
     for name, value in environment.items():
         monkeypatch.setenv(name, value)
 
-    results = [call_job_status(hosted_http_client, caller) for caller in CALLERS]
+    for caller in CALLERS:
+        result = call_tool(hosted_http_client, caller, tool_call)
+        credentials = pop_platform_credentials(platform)
 
-    assert platform_credentials == CALLERS
-    assert [json.loads(result["content"][0]["text"])["status"] for result in results] == ["finished", "finished"]
+        assert not result.get("isError"), result["content"][0]["text"]
+        assert credentials and [sent for sent in credentials if sent != caller] == []
+
+
+@pytest.mark.parametrize("environment", ENVIRONMENT_CASES)
+def test_each_bearer_caller_saves_to_its_own_account(environment, hosted_http_client, platform, monkeypatch):
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+
+    with patch.dict(os.environ):
+        for caller in BEARER_CALLERS:
+            result = call_tool(hosted_http_client, caller["headers"], SAVE_MATERIAL_CALL)
+            owner_ids = get_owner_ids(platform)
+            credentials = pop_platform_credentials(platform)
+
+            assert not result.get("isError"), result["content"][0]["text"]
+            assert [sent for sent in credentials if sent != caller["headers"]] == []
+            assert owner_ids == [caller["account_id"], caller["account_id"]]
 
 
 @pytest.mark.parametrize("case", SIGNED_IN_CASES)
-def test_signed_in_caller(case, hosted_http_client, platform_credentials):
-    result = call_job_status(hosted_http_client, case["headers"])
+def test_signed_in_caller(case, hosted_http_client, platform):
+    result = call_tool(hosted_http_client, case["headers"], JOB_STATUS_CALL)
 
     assert not result.get("isError")
-    assert platform_credentials == [case["platform_headers"]]
+    assert pop_platform_credentials(platform) == [case["platform_headers"]]
 
 
 @pytest.mark.parametrize("headers", INCOMPLETE_HEADERS_CASES)
-def test_incomplete_headers(headers, hosted_http_client, platform_credentials):
-    result = call_job_status(hosted_http_client, headers)
+def test_incomplete_headers(headers, hosted_http_client, platform):
+    result = call_tool(hosted_http_client, headers, JOB_STATUS_CALL)
 
     message = result["content"][0]["text"]
     assert result["isError"]
     assert ACCOUNT_ID_HEADER in message and AUTH_TOKEN_HEADER in message and AUTHORIZATION_HEADER in message
-    assert platform_credentials == []
+    assert pop_platform_credentials(platform) == []
 
 
 def test_call_without_http_request():
