@@ -2,7 +2,6 @@
 *
 !pyproject.toml
 !README.md
-!requirements-unreleased.txt
 !src/
 src/**/__pycache__
 src/**/*.egg-info

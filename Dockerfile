@@ -27,20 +27,12 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY pyproject.toml README.md requirements-unreleased.txt ./
+COPY pyproject.toml README.md ./
 COPY src/ ./src/
 
-# These three packages take their version from git tags, and neither this build context nor a
-# commit archive carries git metadata, so each is given its version here. The two archive versions
-# sit just above the latest release of their package, so that no other requirement swaps them for
-# the PyPI build. Both lines go when requirements-unreleased.txt does.
-#
-# One pip run for the pins and the project together: resolved separately, the second run would be
-# free to move what the first one pinned.
-RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 \
-    SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_API_CLIENT=2026.11.4.post1.dev0 \
-    SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_WODE=2026.11.24.post1.dev0 \
-    pip install -r requirements-unreleased.txt .
+# The server takes its version from git tags, and the build context carries no git metadata, so it
+# is given one here. Its dependencies are the latest releases on PyPI at build time.
+RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
 
 # Starts the server as the entrypoint does, up to the point of listening, and lists its tools.
 # Three failures would otherwise wait for the first request from outside: a dependency missing a
