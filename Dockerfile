@@ -43,15 +43,11 @@ RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 \
     pip install -r requirements-unreleased.txt .
 
 # Starts the server as the entrypoint does, up to the point of listening, and lists its tools.
-# Three failures would otherwise wait for the first request from outside: a dependency missing a
-# module the tools import, an image that offers the shared login, and a file the server serves
-# that never reached the installed package. The last one passes every test run from a checkout,
-# where the file is read from the source tree, and only fails in a build like this one, which has
-# no git metadata to list the package's files from.
+# Two failures would otherwise wait for the first request from outside: a dependency missing a
+# module the tools import, and an image that offers the shared login.
 RUN python -c "\
 import asyncio, runpy;\
-from mat3ra.mcp_server.server import FAVICON_PATH, app;\
-assert FAVICON_PATH.is_file(), 'the favicon is missing from the installed package: ' + str(FAVICON_PATH);\
+from mat3ra.mcp_server.server import app;\
 app.run = lambda transport: None;\
 runpy.run_module('mat3ra.mcp_server');\
 tools = sorted(tool.name for tool in asyncio.run(app.list_tools()));\

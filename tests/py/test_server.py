@@ -1,8 +1,10 @@
 import json
+from xml.etree import ElementTree
 
 import pytest
 from starlette.testclient import TestClient
 
+from mat3ra.mcp_server.favicon import FAVICON_SVG
 from mat3ra.mcp_server.material import get_material
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
 
@@ -30,7 +32,9 @@ def test_favicon(http_client):
     response = http_client.get("/favicon.ico")
 
     assert response.headers["content-type"] == "image/svg+xml"
-    assert response.text.startswith("<svg ")
+    assert response.text == FAVICON_SVG
+    assert ElementTree.fromstring(response.text).tag == "{http://www.w3.org/2000/svg}svg"
+    assert "prefers-color-scheme" in response.text
 
 
 def test_call_tool(http_client):

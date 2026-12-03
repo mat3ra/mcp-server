@@ -1,13 +1,13 @@
 import os
-from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
-from starlette.responses import FileResponse, PlainTextResponse
+from starlette.responses import PlainTextResponse, Response
 
 from .credential_source import credential_source
+from .favicon import FAVICON_MEDIA_TYPE, FAVICON_SVG
 
-FAVICON_PATH = Path(__file__).with_name("favicon.svg")
+FAVICON_HEADERS = {"Cache-Control": "public, max-age=86400"}
 LIST_TOOLS_REQUEST = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 CALL_TOOL_REQUEST = (
     '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_material","arguments":{"query":"nickel"}}}'
@@ -46,8 +46,8 @@ async def describe(request: Request) -> PlainTextResponse:
 
 
 @app.custom_route("/favicon.ico", methods=["GET"])
-async def favicon(request: Request) -> FileResponse:
+async def favicon(request: Request) -> Response:
     """
     Returns the Mat3ra icon for the browser tab: an SVG, at the one address a browser asks for on a page without HTML.
     """
-    return FileResponse(FAVICON_PATH, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+    return Response(FAVICON_SVG, media_type=FAVICON_MEDIA_TYPE, headers=FAVICON_HEADERS)
