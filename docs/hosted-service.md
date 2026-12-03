@@ -150,33 +150,26 @@ gh variable set GCP_SERVICE_DOMAIN --repo mat3ra/mcp-server --body mcp.mat3ra.co
 
 ## 4. Deploy
 
-Run the `deploy-service` workflow from the Actions tab, or:
+The service follows `main`: every push to `main`, a merged pull request among them, runs the
+`deploy-service` workflow and replaces what is running.
+
+To deploy without a push, run the workflow from the Actions tab, or:
 
 ```bash
 gh workflow run deploy-service.yml --repo mat3ra/mcp-server
 ```
 
-That deploys the branch `deploy/mcp-server`. To deploy another branch, fill in **Branch to build
-and deploy** in the Actions tab, or:
+That deploys `main` again. To put another branch on the live service, to try a change before it
+is merged, fill in **Branch to build and deploy** in the Actions tab, or:
 
 ```bash
 gh workflow run deploy-service.yml --repo mat3ra/mcp-server --field branch=BRANCH
 ```
 
-The branch to deploy is not the branch the run is started from ("Use workflow from", or `--ref`):
-that one only chooses which copy of the workflow file runs, and is `main` unless changed.
-
-GitHub starts a manual run only for a workflow file that exists on the default branch; before
-that it answers `workflow deploy-service.yml not found on the default branch`.
-
-Until then, the workflow also starts on a push to the branch `deploy/mcp-server`, which exists for
-nothing else. Pushing a commit there deploys that commit:
-
-```bash
-git push origin BRANCH:deploy/mcp-server
-```
-
-That trigger is temporary and goes with the merge that brings the workflow to `main`.
+The service then runs that branch until the next deploy, so run the workflow for `main` again when
+done. The branch to deploy is not the branch the run is started from ("Use workflow from", or
+`--ref`): that one only chooses which copy of the workflow file runs, and is `main` unless
+changed.
 
 The workflow builds the image, deploys it, then asks the service two things without credentials:
 that it answers at all, and that it does not offer `login`. The first catches a deployment that is
