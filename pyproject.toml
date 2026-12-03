@@ -9,7 +9,7 @@ authors = [
 ]
 dependencies = [
     "mcp<2",
-    "mat3ra-api-client[tools]",
+    "mat3ra-api-client[tools]>=2026.12.3.post1",
     "mat3ra-ide",
     "mat3ra-made",
     "mat3ra-standata",
