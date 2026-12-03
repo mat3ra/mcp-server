@@ -9,7 +9,7 @@ authors = [
 ]
 dependencies = [
     "mcp<2",
-    "mat3ra-api-client[tools]",
+    "mat3ra-api-client[tools]>=2026.12.3.post1",
     "mat3ra-ide",
     "mat3ra-made",
     "mat3ra-standata",
@@ -33,6 +33,9 @@ git_describe_command = "git describe --tags --long"
 
 [tool.setuptools.packages.find]
 where = ["src/py"]
+
+[tool.setuptools.package-data]
+"mat3ra.mcp_server" = ["html/*.html"]
 
 [tool.pytest.ini_options]
 pythonpath = [

@@ -1,10 +1,10 @@
 import mat3ra.api_client.tools.job
-from mat3ra.api_client import APIClient
 from mat3ra.api_client.constants import _build_base_url
 from mat3ra.ide.compute import Compute, QueueName
 from mat3ra.made.material import Material
 from mat3ra.wode.workflows import Workflow
 
+from .credentials import credential_source
 from .server import app
 from .workflow import get_workflow
 
@@ -22,7 +22,7 @@ def create_job(
     """
     Creates an unsubmitted job from account materials and a Standata workflow; returns its id, name and page URL.
     """
-    client = APIClient.authenticate()
+    client = credential_source.get_api_client()
     owner_id = client.my_account.id
     cluster = next(cluster for cluster in client.clusters.list() if cluster_name in cluster["hostname"])
     job = mat3ra.api_client.tools.job.create_job(
@@ -47,7 +47,7 @@ def submit_job(job_id: str) -> None:
     """
     Submits the job to its cluster queue.
     """
-    APIClient.authenticate().jobs.submit(job_id)
+    credential_source.get_api_client().jobs.submit(job_id)
 
 
 @app.tool()
@@ -55,7 +55,7 @@ def job_status(job_id: str) -> dict:
     """
     Returns the job's status and compute errors.
     """
-    job = APIClient.authenticate().jobs.get(job_id)
+    job = credential_source.get_api_client().jobs.get(job_id)
     return {"status": job["status"], "errors": job["compute"].get("errors")}
 
 
@@ -64,4 +64,4 @@ def get_property(job_id: str, property_name: str) -> list[dict]:
     """
     Returns the job's stored data for the property (e.g. "total_energy": value and units), one entry per unit.
     """
-    return APIClient.authenticate().properties.get_for_job(job_id, property_name)
+    return credential_source.get_api_client().properties.get_for_job(job_id, property_name)
