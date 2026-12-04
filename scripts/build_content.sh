@@ -24,7 +24,8 @@ for ((source_index = 0; source_index < source_count; source_index++)); do
   clone_path="$CLONE_ROOT_PATH/$repository_name"
   GIT_LFS_SKIP_SMUDGE=1 git clone --quiet --depth 1 --branch "$branch" "https://github.com/$repository" "$clone_path"
   while IFS= read -r path; do
-    cp -r "$clone_path/$path" "$CONTENT_PATH/$(yq ".sources[$source_index].paths[\"$path\"]" "$CONTENT_LIST_PATH")"
+    destination_path="$CONTENT_PATH/$(yq ".sources[$source_index].paths[\"$path\"]" "$CONTENT_LIST_PATH")"
+    mkdir -p "$(dirname "$destination_path")" && cp -r "$clone_path/$path" "$destination_path"
   done < <(yq ".sources[$source_index].paths | keys | .[]" "$CONTENT_LIST_PATH")
   commit=$(git -C "$clone_path" rev-parse HEAD)
   echo "$repository_name $commit" >> "$CONTENT_PATH/.commits"

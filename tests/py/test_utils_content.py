@@ -27,7 +27,7 @@ PAGE_CASES = [
         "path": "espresso/relax.py",
         "title": "relax",
         "description": "",
-        "text": "# Relaxes a structure with pw.x.\nprint('relax')\n",
+        "text": "```python\n# Relaxes a structure with pw.x.\nprint('relax')\n\n```",
     },
 ]
 PAGE_TEXT_CASES = [

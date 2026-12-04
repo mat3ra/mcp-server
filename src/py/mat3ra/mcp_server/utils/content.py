@@ -1,42 +1,37 @@
 from collections import Counter
 from importlib.metadata import distributions
-from itertools import groupby
+from itertools import accumulate, groupby
 from pathlib import Path, PurePosixPath
 
-from .notebook import read_notebook
+from .notebook import get_python_block, read_notebook
 
 NOTEBOOK_SUFFIX = ".ipynb"
 # "<repository name> <commit>" for each repository the pages were taken from, one per line.
 COMMITS_FILE_NAME = ".commits"
 SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
+# Every file is served as Markdown.
+MARKDOWN_BY_SUFFIX = {NOTEBOOK_SUFFIX: read_notebook, ".md": str, ".py": get_python_block}
 
 
-def read_markdown(markdown: str) -> tuple[str, str]:
+def get_prose_lines(markdown: str) -> list[str]:
     """
-    Returns a Markdown file as its prose and its text.
+    Returns the stripped lines of markdown outside its ``` fences.
     """
-    return markdown, markdown
-
-
-def read_python(code: str) -> tuple[str, str]:
-    """
-    Returns a Python file as no prose, so that its title is its file name, and its text.
-    """
-    return "", code
-
-
-# The prose (where a page's title and first paragraph are found) and text of each file served, by its suffix.
-READER_BY_SUFFIX = {NOTEBOOK_SUFFIX: read_notebook, ".md": read_markdown, ".py": read_python}
+    lines = [line.strip() for line in markdown.splitlines()]
+    fence_counts = accumulate(line.startswith("```") for line in lines)
+    return [
+        line for line, fence_count in zip(lines, fence_counts) if fence_count % 2 == 0 and not line.startswith("```")
+    ]
 
 
 def read_page(file_path: PurePosixPath, content: str) -> dict:
     """
-    Returns the file's path (a notebook's without its suffix), title (first "# " line of prose), first paragraph of
-    prose, and text, also casefolded for search.
+    Returns the file's path (a notebook's without its suffix), title (first "# " line of prose, else its file name),
+    first paragraph of prose, and text, also casefolded for search.
     """
-    markdown, text = READER_BY_SUFFIX[file_path.suffix](content)
-    lines = [line.strip() for line in markdown.splitlines()]
+    text = MARKDOWN_BY_SUFFIX[file_path.suffix](content)
+    lines = get_prose_lines(text)
     paragraphs = groupby(lines, key=lambda line: bool(line) and not line.startswith(("#", "<", ">")))
     return {
         "path": file_path.as_posix().removesuffix(NOTEBOOK_SUFFIX),
@@ -49,12 +44,13 @@ def read_page(file_path: PurePosixPath, content: str) -> dict:
 
 def read_pages(content_path: Path) -> dict[str, dict]:
     """
-    Returns the page of every file in content_path that READER_BY_SUFFIX reads, by its path; none when there is no
-    such folder. Pages with no text are left out.
+    Returns the page of every file in content_path that MARKDOWN_BY_SUFFIX reads, by its path; none when there is no
+    such folder. Blank files are left out.
     """
-    file_paths = sorted(path for path in content_path.rglob("*") if path.suffix in READER_BY_SUFFIX)
-    pages = [read_page(path.relative_to(content_path), path.read_text(encoding="utf-8")) for path in file_paths]
-    return {page["path"]: page for page in pages if page["text"].strip()}
+    file_paths = sorted(path for path in content_path.rglob("*") if path.suffix in MARKDOWN_BY_SUFFIX)
+    content_by_path = {path.relative_to(content_path): path.read_text(encoding="utf-8") for path in file_paths}
+    pages = [read_page(path, content) for path, content in content_by_path.items() if content.strip()]
+    return {page["path"]: page for page in pages}
 
 
 def get_source_line(content_path: Path) -> str:

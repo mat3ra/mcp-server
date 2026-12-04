@@ -24,7 +24,4 @@ def test_get_cell_text(case):
 
 
 def test_read_notebook():
-    assert read_notebook(json.dumps(NOTEBOOK)) == (
-        "# Create a slab\n\nProse.",
-        "# Create a slab\n\n```python\nhelp(create_slab)\n```\n\nProse.",
-    )
+    assert read_notebook(json.dumps(NOTEBOOK)) == "# Create a slab\n\n```python\nhelp(create_slab)\n```\n\nProse."
