@@ -181,6 +181,18 @@ The service scales to zero when idle. The first call after a quiet period waits 
 to import its dependencies, several seconds; raise `--min-instances` in the workflow if that
 grates.
 
+The notebooks the server describes are not in the image: it reads them at start from api-examples
+at the commit `MAT3RA_EXAMPLES_COMMIT` names on the service, and the root listing (`read_doc ""`)
+names that commit. The `update-content` workflow sets it to the last commit on api-examples `main`
+that changed `other/materials_designer`, once a day or by hand:
+
+```bash
+gh workflow run update-content.yml --repo mat3ra/mcp-server
+```
+
+The server is not rebuilt: Cloud Run starts a new revision of the same image. A revision that does
+not start takes no traffic, so a failed update leaves the previous content serving.
+
 ## 5. The mcp.mat3ra.com address
 
 With `GCP_SERVICE_DOMAIN` set, the workflow maps the domain to the service and prints the DNS

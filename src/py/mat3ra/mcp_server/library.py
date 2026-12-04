@@ -11,6 +11,7 @@ from mcp.server.fastmcp.resources import TextResource
 from .server import app
 
 ARCHIVE_URL = "https://github.com/mat3ra/api-examples/archive/{commit}.tar.gz"
+EXAMPLES_COMMIT = os.environ.get("MAT3RA_EXAMPLES_COMMIT", "main")
 NOTEBOOK_FOLDER = "/other/materials_designer/"
 DOWNLOAD_TIMEOUT_SECONDS = 60
 SIMULATION_SUFFIX = "_SIMULATION"
@@ -140,7 +141,8 @@ def read_doc(path: str = "") -> str:
         folder_path = folder_path.rpartition("/")[0]
     if folder_path != path:
         raise ValueError(f"'{path}' is not in the library. '{folder_path}' holds:\n{get_folder_listing(folder_path)}")
-    return get_folder_listing(path)
+    source_line = "" if path else f"Examples of mat3ra/api-examples at {EXAMPLES_COMMIT}\n\n"
+    return source_line + get_folder_listing(path)
 
 
 def create_resource(path: str) -> TextResource:

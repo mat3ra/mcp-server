@@ -45,7 +45,7 @@ CELLS_BY_PATH = {
     ],
 }
 READ_DOC_CASES = [
-    {"path": "", "text": "examples/ (4 pages): "},
+    {"path": "", "text": f"Examples of mat3ra/api-examples at {EXAMPLES_COMMIT}\n\nexamples/ (4 pages): "},
     {
         "path": "examples",
         "text": "examples/specific_examples/ (3 pages): Structures and simulations from publications.\n"
@@ -103,6 +103,7 @@ def examples(monkeypatch):
             archive.addfile(member, io.BytesIO(content))
     urlopen = MagicMock(return_value=io.BytesIO(archive_file.getvalue()))
     monkeypatch.setattr(library, "urlopen", urlopen)
+    monkeypatch.setattr(library, "EXAMPLES_COMMIT", EXAMPLES_COMMIT)
     monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages(EXAMPLES_COMMIT))
     return urlopen
 
