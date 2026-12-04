@@ -1,7 +1,6 @@
 import ast
 import json
 import os
-import shlex
 import tarfile
 from collections import Counter
 from functools import partial
@@ -20,13 +19,6 @@ SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
 SEARCH_ROW_LIMIT = 10
 FOLDER_ROW_LIMIT = 100
-REQUIREMENT_BY_MODULE = {
-    "mat3ra.notebooks_utils": "mat3ra-notebooks-utils[jupyterlite]",
-    "mat3ra.made": "mat3ra-made[tools]",
-    "mat3ra.api_client": "mat3ra-api-client[tools]",
-}
-# A plotly figure shown outside a browser needs nbformat, which no mat3ra package requires.
-NBFORMAT_IMPORTS = ("plotly", "plot_strain_vs_area")
 
 
 def get_cell_text(cell: dict) -> str:
@@ -39,8 +31,8 @@ def get_cell_text(cell: dict) -> str:
 
 def read_settings(cells: list[dict]) -> dict[str, dict]:
     """
-    Returns the top-level assignments of a literal to an UPPER_CASE name in the code cells, by name: the default, the
-    comment after it on its line, the cell's index and the value's node.
+    Returns the top-level assignments of a literal to an UPPER_CASE name in the code cells, by name in source order: the
+    default, the cell's index and the value's node. A name assigned more than once is set by its last assignment.
     """
     setting_by_name = {}
     for cell_index, cell in enumerate(cells):
@@ -50,15 +42,10 @@ def read_settings(cells: list[dict]) -> dict[str, dict]:
                 continue
             try:
                 default = ast.literal_eval(node.value)
-            except ValueError:
+            except (ValueError, TypeError):
                 continue
-            line_end = source.encode().split(b"\n")[node.end_lineno - 1][node.end_col_offset :].decode()
-            setting_by_name[node.targets[0].id] = {
-                "default": default,
-                "comment": line_end.partition("#")[2].strip(),
-                "cell_index": cell_index,
-                "value": node.value,
-            }
+            setting_by_name.pop(node.targets[0].id, None)
+            setting_by_name[node.targets[0].id] = {"default": default, "cell_index": cell_index, "value": node.value}
     return setting_by_name
 
 
@@ -105,7 +92,7 @@ PAGE_BY_PATH = {}
 def get_page_text(path: str) -> str:
     """
     Returns the page's text, after a line naming its companion (structure X, simulation X_SIMULATION) if it has one
-    and its settings with defaults and comments if it has any.
+    and its settings with defaults if it has any.
     """
     companion_path = (
         path.removesuffix(SIMULATION_SUFFIX) if path.endswith(SIMULATION_SUFFIX) else path + SIMULATION_SUFFIX
@@ -113,8 +100,7 @@ def get_page_text(path: str) -> str:
     companion = PAGE_BY_PATH.get(companion_path)
     companion_line = f"Companion: {companion_path} ({companion['title']})\n\n" if companion else ""
     setting_lines = [
-        f"{name} = {setting['default']!r}  # {setting['comment']}".removesuffix("  # ")
-        for name, setting in read_settings(PAGE_BY_PATH[path]["cells"]).items()
+        f"{name} = {setting['default']!r}" for name, setting in read_settings(PAGE_BY_PATH[path]["cells"]).items()
     ]
     settings_block = "Settings (get_script sets them):\n" + "\n".join(setting_lines) + "\n\n" if setting_lines else ""
     return companion_line + settings_block + PAGE_BY_PATH[path]["text"]
@@ -199,7 +185,7 @@ def get_code_with_settings(page: dict, setting_by_name: dict[str, dict], setting
         for cell_index, cell in enumerate(page["cells"])
         if cell["cell_type"] == "code"
     }
-    # The last setting is replaced first, so that the positions of those before it still hold.
+    # Reversed source order: a value is replaced before those above it, so their positions still hold.
     for name in reversed([name for name in setting_by_name if name in settings]):
         value, node = settings[name], setting_by_name[name]["value"]
         lines = lines_by_cell_index[setting_by_name[name]["cell_index"]]
@@ -227,19 +213,6 @@ def indent_code(code: str) -> str:
     )
 
 
-def get_requirements(codes: list[str]) -> list[str]:
-    """
-    Returns the pip requirements of the mat3ra packages the code imports, and nbformat where it shows a plotly figure.
-    """
-    nodes = [node for code in codes for node in ast.walk(ast.parse(code))]
-    imported_names = {alias.name for node in nodes if isinstance(node, ast.Import) for alias in node.names} | {
-        f"{node.module}.{alias.name}" for node in nodes if isinstance(node, ast.ImportFrom) for alias in node.names
-    }
-    modules = {".".join(name.split(".")[:2]) for name in imported_names if name.startswith("mat3ra.")}
-    nbformat = ["nbformat"] if any(word in name for name in imported_names for word in NBFORMAT_IMPORTS) else []
-    return sorted(REQUIREMENT_BY_MODULE.get(module, module.replace(".", "-")) for module in modules) + nbformat
-
-
 @app.tool()
 def get_script(path: str, settings: dict = {}) -> str:
     """
@@ -248,6 +221,9 @@ def get_script(path: str, settings: dict = {}) -> str:
     comments. settings, e.g. {"MATERIAL_NAME": "Germanium"}, replace the defaults read_doc lists, each value as given.
     The server runs none of it.
     """
+    path = path.strip("/").removesuffix(".ipynb")
+    if path not in PAGE_BY_PATH:
+        raise ValueError(f"'{path}' is not a notebook. {read_doc(path)}")
     page = PAGE_BY_PATH[path]
     setting_by_name = read_settings(page["cells"])
     code_by_cell_index = get_code_with_settings(page, setting_by_name, settings)
@@ -257,7 +233,7 @@ def get_script(path: str, settings: dict = {}) -> str:
     ]
     header = [
         f"# {page['title']} ({path} of Mat3ra's examples)",
-        "# Install: " + shlex.join(["pip", "install", *get_requirements(list(code_by_cell_index.values()))]),
+        "# Install: pip install 'mat3ra-notebooks-utils[all]' nbformat",
         f"# Run: python {path.rpartition('/')[2]}.py",
         "# Settings:",
         *setting_lines,
@@ -267,7 +243,7 @@ def get_script(path: str, settings: dict = {}) -> str:
         if cell_index in code_by_cell_index
         else "\n".join(f"    # {line}" for line in "".join(cell["source"]).splitlines())
         for cell_index, cell in enumerate(page["cells"])
-    ] + ([] if code_by_cell_index else ["    pass"])
+    ] + ([] if any(ast.parse(code).body for code in code_by_cell_index.values()) else ["    pass"])
     return (
         "\n".join(header)
         + "\n\nimport asyncio\n\n\nasync def main():\n"

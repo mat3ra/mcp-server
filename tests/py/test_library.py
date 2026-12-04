@@ -31,7 +31,8 @@ CELLS_BY_PATH = {
         {
             "cell_type": "code",
             "source": "from mat3ra.notebooks_utils.ipython.plot._plotly import render_figure\n\n"
-            'LABEL = f"Slab {THICKNESS}"\nDESCRIPTION = """A slab\n    of nickel – 10 Å"""  # in the plot\nUSE_ORTHOGONAL_C = True',
+            'LABEL = f"Slab {THICKNESS}"\nDESCRIPTION = """A slab\n    of nickel – 10 Å"""  # in the plot\nUSE_ORTHOGONAL_C = True\n'
+            "THICKNESS = 4",
         },
     ],
     "specific_examples/Introduction": [
@@ -69,26 +70,37 @@ READ_DOC_CASES = [
     {"path": f"{VACANCY_PATH}_SIMULATION", "text": f"Companion: {VACANCY_PATH} (Vacancy in boron nitride)"},
     {
         "path": "examples/create_slab",
-        "text": "Settings (get_script sets them):\nMILLER_INDICES = [0, 0, 1]  # of the surface\nTHICKNESS = 3\n"
-        "VACUUM = 10.0  # angstrom\nDESCRIPTION = 'A slab\\n    of nickel – 10 Å'  # in the plot\nUSE_ORTHOGONAL_C = True\n\n"
-        "# Create a slab",
+        "text": "Settings (get_script sets them):\nMILLER_INDICES = [0, 0, 1]\nVACUUM = 10.0\n"
+        "DESCRIPTION = 'A slab\\n    of nickel – 10 Å'\nUSE_ORTHOGONAL_C = True\nTHICKNESS = 4\n\n# Create a slab",
     },
 ]
 SLAB_SCRIPT_HEADER = (
     "# Create a slab (examples/create_slab of Mat3ra's examples)\n"
-    "# Install: pip install 'mat3ra-made[tools]' 'mat3ra-notebooks-utils[jupyterlite]' nbformat\n"
+    "# Install: pip install 'mat3ra-notebooks-utils[all]' nbformat\n"
     "# Run: python create_slab.py\n# Settings:\n#     MILLER_INDICES = [0, 0, 1]\n"
 )
 GET_SCRIPT_CASES = [
     {
+        "path": "examples/create_slab.ipynb",
         "settings": {},
-        "header": SLAB_SCRIPT_HEADER
-        + "#     THICKNESS = 3\n#     VACUUM = 10.0\n#     DESCRIPTION = 'A slab\\n    of nickel – 10 Å'\n",
+        "header": SLAB_SCRIPT_HEADER + "#     VACUUM = 10.0\n#     DESCRIPTION = 'A slab\\n    of nickel – 10 Å'\n"
+        "#     USE_ORTHOGONAL_C = True\n#     THICKNESS = 4\n\n",
     },
     {
+        "path": "examples/create_slab",
         "settings": {"THICKNESS": 5, "VACUUM": 12, "DESCRIPTION": "A thick slab", "USE_ORTHOGONAL_C": False},
-        "header": SLAB_SCRIPT_HEADER + "#     THICKNESS = 5\n#     VACUUM = 12\n#     DESCRIPTION = 'A thick slab'\n",
+        "header": SLAB_SCRIPT_HEADER + "#     VACUUM = 12\n#     DESCRIPTION = 'A thick slab'\n"
+        "#     USE_ORTHOGONAL_C = False\n#     THICKNESS = 5\n\n",
     },
+]
+GET_SCRIPT_ERROR_CASES = [
+    {
+        "path": "examples/create_slab",
+        "settings": {"THICKNES": 5},
+        "error": "THICKNES: not settings of examples/create_slab. "
+        "Its settings: MILLER_INDICES, VACUUM, DESCRIPTION, USE_ORTHOGONAL_C, THICKNESS.",
+    },
+    {"path": "examples/create_slap", "settings": {}, "error": "'examples/create_slap' is not in the library. "},
 ]
 SEARCH_CASES = [
     {
@@ -187,7 +199,7 @@ def test_row_limits(examples, monkeypatch):
 
 @pytest.mark.parametrize("case", GET_SCRIPT_CASES)
 def test_get_script(case, examples):
-    script = get_script("examples/create_slab", case["settings"])
+    script = get_script(case["path"], case["settings"])
     compile(script, "create_slab.py", "exec")
     cell_nodes = [
         node
@@ -195,18 +207,17 @@ def test_get_script(case, examples):
         if cell["cell_type"] == "code"
         for node in ast.parse(cell["source"]).body
     ]
-    for node in cell_nodes:
-        if isinstance(node, ast.Assign) and node.targets[0].id in case["settings"]:
-            node.value = ast.Constant(case["settings"][node.targets[0].id])
+    last_assignment_by_name = {node.targets[0].id: node for node in cell_nodes if isinstance(node, ast.Assign)}
+    for name, value in case["settings"].items():
+        last_assignment_by_name[name].value = ast.Constant(value)
 
     assert script.startswith(case["header"])
+    assert "\n    # ## Plot\n" in script
     assert ast.dump(ast.Module(ast.parse(script).body[-2].body, [])) == ast.dump(ast.Module(cell_nodes, []))
 
 
-def test_get_script_unknown_setting(examples):
+@pytest.mark.parametrize("case", GET_SCRIPT_ERROR_CASES)
+def test_get_script_error(case, examples):
     with pytest.raises(ValueError) as error:
-        get_script("examples/create_slab", {"THICKNES": 5})
-    assert str(error.value) == (
-        "THICKNES: not settings of examples/create_slab. "
-        "Its settings: MILLER_INDICES, THICKNESS, VACUUM, DESCRIPTION, USE_ORTHOGONAL_C."
-    )
+        get_script(case["path"], case["settings"])
+    assert str(error.value).startswith(case["error"])
