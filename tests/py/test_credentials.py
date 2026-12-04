@@ -108,7 +108,7 @@ TOOLS_OF_EVERY_SOURCE = {
     "submit_job",
     "job_status",
     "get_property",
-    "search_docs",
+    "search_examples",
     "read_doc",
 }
 SERVER_SUMMARY_SCRIPT = """

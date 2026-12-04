@@ -99,13 +99,13 @@ def get_folder_listing(path: str) -> str:
     ]
     if len(rows) > FOLDER_ROW_LIMIT:
         rows = rows[:FOLDER_ROW_LIMIT] + [
-            f"... {len(rows) - FOLDER_ROW_LIMIT} more rows: narrow them with search_docs."
+            f"... {len(rows) - FOLDER_ROW_LIMIT} more rows: narrow them with search_examples."
         ]
     return "\n".join(rows)
 
 
 @app.tool()
-def search_docs(query: str) -> str:
+def search_examples(query: str) -> str:
     """
     Searches Mat3ra's examples (worked notebooks of mat3ra-made, mat3ra-standata and mat3ra-api-client; reproductions
     of published structures and simulations, searchable by author or material) for every word of query in title, text

@@ -5,7 +5,7 @@ from importlib.metadata import version
 import pytest
 
 from mat3ra.mcp_server import library
-from mat3ra.mcp_server.library import create_resource, read_doc, search_docs
+from mat3ra.mcp_server.library import create_resource, read_doc, search_examples
 
 EXAMPLES_COMMIT = "a6e0756418e562c32f22904cc3ad771d02c34626"
 VACANCY_PATH = "examples/specific_examples/vacancy_boron_nitride"
@@ -125,8 +125,8 @@ def test_read_doc_unknown_path(examples):
 
 
 @pytest.mark.parametrize("case", SEARCH_CASES)
-def test_search_docs(case, examples):
-    assert search_docs(case["query"]).splitlines() == case["rows"]
+def test_search_examples(case, examples):
+    assert search_examples(case["query"]).splitlines() == case["rows"]
 
 
 def test_resource(examples):
@@ -139,7 +139,7 @@ def test_resource(examples):
 def test_row_limits(examples, monkeypatch):
     monkeypatch.setattr(library, "FOLDER_ROW_LIMIT", 1)
     monkeypatch.setattr(library, "SEARCH_ROW_LIMIT", 1)
-    assert read_doc("examples").splitlines()[1:] == ["... 1 more rows: narrow them with search_docs."]
-    assert search_docs("formation energy").splitlines()[1:] == [
+    assert read_doc("examples").splitlines()[1:] == ["... 1 more rows: narrow them with search_examples."]
+    assert search_examples("formation energy").splitlines()[1:] == [
         "... 1 more pages: add words to the query to narrow them."
     ]

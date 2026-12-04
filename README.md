@@ -8,12 +8,13 @@ MCP server for the Mat3ra platform.
 pip install .
 ```
 
-The examples `search_docs` and `read_doc` serve are not kept in this repository: the deploy workflow copies
+The examples `search_examples` and `read_doc` serve are not kept in this repository: the deploy workflow copies
 `other/materials_designer` of api-examples into the package before it builds the image. For a local server with them,
-run before `pip install .`:
+run the same commands once, before `pip install .`; the server then reads them from the package at every start, with
+no download (`main` can be any api-examples branch or commit):
 
 ```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/mat3ra/api-examples /tmp/api-examples
+GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --revision main https://github.com/mat3ra/api-examples /tmp/api-examples
 cp -r /tmp/api-examples/other/materials_designer src/py/mat3ra/mcp_server/content
 git -C /tmp/api-examples rev-parse HEAD > src/py/mat3ra/mcp_server/content/api-examples-commit
 ```
@@ -74,7 +75,7 @@ Generating the token, deploying the server, and why it signs in this way are in 
 
 | Tool | Description |
 |---|---|
-| `search_docs(query)` | Returns the worked examples (notebooks of `mat3ra-made`, `mat3ra-standata` and `mat3ra-api-client`, and reproductions of published structures and simulations) whose title, text or code contain every word of the query, e.g. `Bertoldo vacancy boron nitride`, title matches first, each with its path, title and first paragraph. |
+| `search_examples(query)` | Returns the worked examples (notebooks of `mat3ra-made`, `mat3ra-standata` and `mat3ra-api-client`, and reproductions of published structures and simulations) whose title, text or code contain every word of the query, e.g. `Bertoldo vacancy boron nitride`, title matches first, each with its path, title and first paragraph. |
 | `read_doc(path="")` | Returns a folder of the examples with its sub-folders and pages, or a page with its text and code after a line naming its structure or simulation companion; `""` is the root. Each page is also the resource `mat3ra://<path>`. The root names the api-examples commit of the examples and the versions of the installed `mat3ra-*` packages. |
 | `login()` | Signs in with a device login; returns the account name, or a URL and code to confirm, then call again. |
 | `get_material(query)` | Returns the Standata material whose name, filename, id, formula or common name is the query, e.g. `nickel` or `GaAs`. |

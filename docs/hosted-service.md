@@ -157,39 +157,29 @@ gh variable set GCP_SERVICE_DOMAIN --repo mat3ra/mcp-server --body mcp.mat3ra.co
 
 ## 4. Deploy
 
-The service follows `main`: every push to `main`, a merged pull request among them, runs the
-`deploy-service` workflow and replaces what is running. So does a run once a day, at 06:17 UTC.
-Each build copies `other/materials_designer` of api-examples `main` as it is then into the image,
-and installs the newest releases of the Mat3ra packages, so a merge to api-examples or a new
-release reaches the service by the next day. `read_doc` with `""` names the api-examples commit
-and the package versions the service runs.
-
-To deploy without a push, run the workflow from the Actions tab, or:
+The live service is deployed by hand; nothing replaces it on its own. Run the `deploy-service`
+workflow from the Actions tab, or:
 
 ```bash
-gh workflow run deploy-service.yml --repo mat3ra/mcp-server
+gh workflow run deploy-service.yml --repo mat3ra/mcp-server -f branch=main -f examples_ref=main
 ```
 
-That deploys `main` again. To put another branch on the live service, fill in **Branch to build
-and deploy** in the Actions tab, or:
-
-```bash
-gh workflow run deploy-service.yml --repo mat3ra/mcp-server --field branch=BRANCH
-```
-
-The service then runs that branch until the next deploy, so run the workflow for `main` again when
-done. The branch to deploy is not the branch the run is started from ("Use workflow from", or
-`--ref`): that one only chooses which copy of the workflow file runs, and is `main` unless
-changed.
+`branch` is the branch of this repository to build, `examples_ref` the api-examples branch or
+commit whose `other/materials_designer` is copied into the image; both are `main` unless given.
+Each build also installs the newest releases of the Mat3ra packages. `read_doc` with `""` names
+the api-examples commit and the package versions the service runs. The service runs what was
+deployed until the next deploy, so after trying another branch run the workflow for `main` again.
+The branch to deploy is not the branch the run is started from ("Use workflow from", or `--ref`):
+that one only chooses which copy of the workflow file runs, and is `main` unless changed.
 
 To try a change before it is merged, open a pull request. The workflow deploys it to its own
-service, `mcp-server-pr-<N>`, again on every push, and puts the address on the pull request as a
-deployment named after the service; the live service and `mcp.mat3ra.com` are untouched. The
-preview serves the notebooks of the api-examples branch with the same name as the pull request's
-branch, when there is one, and api-examples `main` otherwise; re-run the workflow run to take that
-branch's newer commits. Closing the pull request deletes the service, so re-run a deploy only while
-its pull request is open: a re-run after the close brings the preview back with nothing to delete
-it. Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
+service, `mcp-server-pr-<N>`, again on every push, and shows the address as the `preview` check
+of the pull request; the live service and `mcp.mat3ra.com` are untouched. The preview serves the
+notebooks of the api-examples branch with the same name as the pull request's branch, when there
+is one, and api-examples `main` otherwise; re-run the workflow run to take that branch's newer
+commits. Closing the pull request deletes the service, so re-run a deploy only while its pull
+request is open: a re-run after the close brings the preview back with nothing to delete it.
+Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
 
 The workflow builds the image, deploys it, then asks the service four things without credentials:
 that it answers at all, that it does not offer `login`, that the documentation page its address
