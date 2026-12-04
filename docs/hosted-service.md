@@ -159,8 +159,8 @@ To deploy without a push, run the workflow from the Actions tab, or:
 gh workflow run deploy-service.yml --repo mat3ra/mcp-server
 ```
 
-That deploys `main` again. To put another branch on the live service, to try a change before it
-is merged, fill in **Branch to build and deploy** in the Actions tab, or:
+That deploys `main` again. To put another branch on the live service, fill in **Branch to build
+and deploy** in the Actions tab, or:
 
 ```bash
 gh workflow run deploy-service.yml --repo mat3ra/mcp-server --field branch=BRANCH
@@ -170,6 +170,18 @@ The service then runs that branch until the next deploy, so run the workflow for
 done. The branch to deploy is not the branch the run is started from ("Use workflow from", or
 `--ref`): that one only chooses which copy of the workflow file runs, and is `main` unless
 changed.
+
+To try a change before it is merged, open a pull request. The workflow deploys it to its own
+service, `mcp-server-pr-<N>`, again on every push, and puts the address on the pull request as a
+deployment named after the service; the live service and `mcp.mat3ra.com` are untouched. The
+preview serves the notebooks of the api-examples branch with the same name as the pull request's
+branch, when there is one, and api-examples `main` otherwise; re-run the workflow run to take that
+branch's newer commits. Closing the pull request deletes the service. Connect as in section 1,
+with that address:
+
+```bash
+claude mcp add --transport http mat3ra-preview PREVIEW_ADDRESS --header "X-Account-Id: ACCOUNT_ID" --header "X-Auth-Token: AUTH_TOKEN"
+```
 
 The workflow builds the image, deploys it, then asks the service two things without credentials:
 that it answers at all, and that it does not offer `login`. The first catches a deployment that is
