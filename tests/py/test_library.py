@@ -1,11 +1,15 @@
 import asyncio
+import io
 import json
+import tarfile
+from unittest.mock import MagicMock
 
 import pytest
 
 from mat3ra.mcp_server import library
 from mat3ra.mcp_server.library import create_resource, read_doc, search_docs
 
+EXAMPLES_COMMIT = "a6e0756418e562c32f22904cc3ad771d02c34626"
 VACANCY_PATH = "examples/specific_examples/vacancy_boron_nitride"
 VACANCY_TEXT = (
     "# Vacancy in boron nitride\n\nA vacancy in h-BN, as in Bertoldo et al. 2022. Its formation energy is in the "
@@ -82,14 +86,28 @@ SEARCH_CASES = [
 
 
 @pytest.fixture
-def examples(monkeypatch, tmp_path):
+def examples(monkeypatch):
     """
-    The library built from the four notebooks of CELLS_BY_PATH.
+    The library built from an api-examples archive of the four notebooks of CELLS_BY_PATH; returns the patched urlopen.
     """
-    (tmp_path / "examples" / "specific_examples").mkdir(parents=True)
-    for path, cells in CELLS_BY_PATH.items():
-        (tmp_path / "examples" / f"{path}.ipynb").write_text(json.dumps({"cells": cells}))
-    monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages(tmp_path / "examples"))
+    archive_file = io.BytesIO()
+    with tarfile.open(fileobj=archive_file, mode="w:gz") as archive:
+        for path, cells in CELLS_BY_PATH.items():
+            notebook = json.dumps({"cells": cells}).encode()
+            member = tarfile.TarInfo(f"api-examples-{EXAMPLES_COMMIT}/other/materials_designer/{path}.ipynb")
+            member.size = len(notebook)
+            archive.addfile(member, io.BytesIO(notebook))
+    urlopen = MagicMock(return_value=io.BytesIO(archive_file.getvalue()))
+    monkeypatch.setattr(library, "urlopen", urlopen)
+    monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages(EXAMPLES_COMMIT))
+    return urlopen
+
+
+def test_read_pages(examples):
+    examples.assert_called_once_with(
+        f"https://github.com/mat3ra/api-examples/archive/{EXAMPLES_COMMIT}.tar.gz",
+        timeout=library.DOWNLOAD_TIMEOUT_SECONDS,
+    )
 
 
 @pytest.mark.parametrize("case", READ_DOC_CASES)

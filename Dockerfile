@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # The hosted Mat3ra MCP server: streamable HTTP, acting for each caller with the API token that
 # caller's own request carries. Nothing about any account is stored in the container.
 #
@@ -35,16 +34,13 @@ COPY src/ ./src/
 # is given one here. Its dependencies are the latest releases on PyPI at build time.
 RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
 
-# The notebooks the library tools serve, at a pinned commit; ADD takes a commit only as its full hash.
-ADD https://github.com/mat3ra/api-examples.git#a6e0756418e562c32f22904cc3ad771d02c34626:other/materials_designer /app/examples/
-
 # Starts the server as the entrypoint does, up to the point of listening, and lists its tools.
-# Four failures would otherwise wait for the first request from outside: a dependency missing a
-# module the tools import, an image that offers the shared login, a library with no pages, and a
-# page the server serves that never reached the installed package. The server reads html/index.html
-# when it is imported, so the last one fails here too: it passes every test run from a checkout,
-# where the file is read from the source tree, and only shows in a build like this one, which has no
-# git metadata to list the package's files from.
+# Three failures would otherwise wait for the first request from outside: a dependency missing a
+# module the tools import, an image that offers the shared login, and a page the server serves
+# that never reached the installed package. The server reads html/index.html when it is imported,
+# so the last one fails here too: it passes every test run from a checkout, where the file is
+# read from the source tree, and only shows in a build like this one, which has no git metadata
+# to list the package's files from.
 RUN python -c "\
 import asyncio, runpy;\
 from mat3ra.mcp_server.server import app;\
@@ -53,8 +49,7 @@ runpy.run_module('mat3ra.mcp_server');\
 tools = sorted(tool.name for tool in asyncio.run(app.list_tools()));\
 print('tools:', ', '.join(tools));\
 assert 'login' not in tools, 'this image offers the login shared by every caller';\
-assert {'save_material', 'create_job', 'submit_job', 'job_status', 'get_property'} <= set(tools), 'account tools are missing';\
-assert asyncio.run(app.list_resources()), 'the library has no pages'"
+assert {'save_material', 'create_job', 'submit_job', 'job_status', 'get_property'} <= set(tools), 'account tools are missing'"
 
 RUN useradd --create-home mat3ra
 USER mat3ra

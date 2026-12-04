@@ -1,13 +1,18 @@
 import json
+import os
+import tarfile
 from collections import Counter
 from itertools import groupby
-from pathlib import Path
+from pathlib import PurePosixPath
+from urllib.request import urlopen
 
 from mcp.server.fastmcp.resources import TextResource
 
 from .server import app
 
-EXAMPLES_FOLDER = Path("/app/examples")
+ARCHIVE_URL = "https://github.com/mat3ra/api-examples/archive/{commit}.tar.gz"
+NOTEBOOK_FOLDER = "/other/materials_designer/"
+DOWNLOAD_TIMEOUT_SECONDS = 60
 SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
 SEARCH_ROW_LIMIT = 10
@@ -22,18 +27,18 @@ def get_cell_text(cell: dict) -> str:
     return source if cell["cell_type"] == "markdown" else f"```python\n{source}\n```"
 
 
-def read_page(notebook_path: Path, folder: Path) -> dict:
+def read_page(notebook_path: PurePosixPath, notebook: bytes) -> dict:
     """
-    Returns the notebook's path (folder name, then file path without suffix), title (first "# " line), first paragraph
-    of prose, and text, also casefolded for search. Blank cells are left out.
+    Returns the notebook's path ("examples", then its file path in the folder without suffix), title (first "# " line),
+    first paragraph of prose, and text, also casefolded for search. Blank cells are left out.
     """
-    cells = [cell for cell in json.loads(notebook_path.read_bytes())["cells"] if "".join(cell["source"]).strip()]
+    cells = [cell for cell in json.loads(notebook)["cells"] if "".join(cell["source"]).strip()]
     markdown = "\n\n".join(get_cell_text(cell) for cell in cells if cell["cell_type"] == "markdown")
     lines = [line.strip() for line in markdown.splitlines()]
     text = "\n\n".join(get_cell_text(cell) for cell in cells)
     paragraphs = groupby(lines, key=lambda line: bool(line) and not line.startswith(("#", "<", ">")))
     return {
-        "path": f"{folder.name}/{notebook_path.relative_to(folder).with_suffix('').as_posix()}",
+        "path": f"examples/{notebook_path.with_suffix('').as_posix()}",
         "title": next((line[2:] for line in lines if line.startswith("# ")), notebook_path.stem),
         "description": next((" ".join(paragraph) for is_prose, paragraph in paragraphs if is_prose), ""),
         "text": text,
@@ -41,15 +46,24 @@ def read_page(notebook_path: Path, folder: Path) -> dict:
     }
 
 
-def read_pages(folder: Path) -> dict[str, dict]:
+def read_pages(commit: str) -> dict[str, dict]:
     """
-    Returns the page of every notebook under the folder by its path; none when the folder does not exist.
+    Returns the page of every notebook in other/materials_designer of api-examples at the commit, by its path.
     """
-    pages = [read_page(notebook_path, folder) for notebook_path in sorted(folder.rglob("*.ipynb"))]
+    with (
+        urlopen(ARCHIVE_URL.format(commit=commit), timeout=DOWNLOAD_TIMEOUT_SECONDS) as response,
+        tarfile.open(fileobj=response, mode="r|gz") as archive,
+    ):
+        notebook_by_path = {
+            PurePosixPath(member.name.partition(NOTEBOOK_FOLDER)[2]): archive.extractfile(member).read()
+            for member in archive
+            if NOTEBOOK_FOLDER in member.name and member.name.endswith(".ipynb")
+        }
+    pages = [read_page(notebook_path, notebook) for notebook_path, notebook in sorted(notebook_by_path.items())]
     return {page["path"]: page for page in pages}
 
 
-PAGE_BY_PATH = read_pages(EXAMPLES_FOLDER)
+PAGE_BY_PATH = {}
 
 
 def get_page_text(path: str) -> str:
@@ -142,5 +156,10 @@ def create_resource(path: str) -> TextResource:
     )
 
 
-for page_path in PAGE_BY_PATH:
-    app.add_resource(create_resource(page_path))
+def add_pages() -> None:
+    """
+    Reads the pages of api-examples at the commit MAT3RA_EXAMPLES_COMMIT names, main when unset, each also a resource.
+    """
+    PAGE_BY_PATH.update(read_pages(os.environ.get("MAT3RA_EXAMPLES_COMMIT", "main")))
+    for page_path in PAGE_BY_PATH:
+        app.add_resource(create_resource(page_path))
