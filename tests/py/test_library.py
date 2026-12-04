@@ -88,15 +88,19 @@ SEARCH_CASES = [
 @pytest.fixture
 def examples(monkeypatch):
     """
-    The library built from an api-examples archive of the four notebooks of CELLS_BY_PATH; returns the patched urlopen.
+    The library built from an api-examples archive of the four notebooks of CELLS_BY_PATH, a file that is not a notebook
+    in their folder and a notebook outside it; returns the patched urlopen.
     """
+    content_by_name = {
+        f"other/materials_designer/{path}.ipynb": json.dumps({"cells": cells}).encode()
+        for path, cells in CELLS_BY_PATH.items()
+    } | {"other/materials_designer/__init__.py": b"", "other/stray.ipynb": json.dumps({"cells": []}).encode()}
     archive_file = io.BytesIO()
     with tarfile.open(fileobj=archive_file, mode="w:gz") as archive:
-        for path, cells in CELLS_BY_PATH.items():
-            notebook = json.dumps({"cells": cells}).encode()
-            member = tarfile.TarInfo(f"api-examples-{EXAMPLES_COMMIT}/other/materials_designer/{path}.ipynb")
-            member.size = len(notebook)
-            archive.addfile(member, io.BytesIO(notebook))
+        for name, content in content_by_name.items():
+            member = tarfile.TarInfo(f"api-examples-{EXAMPLES_COMMIT}/{name}")
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
     urlopen = MagicMock(return_value=io.BytesIO(archive_file.getvalue()))
     monkeypatch.setattr(library, "urlopen", urlopen)
     monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages(EXAMPLES_COMMIT))

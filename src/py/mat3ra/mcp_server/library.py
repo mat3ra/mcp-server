@@ -57,7 +57,7 @@ def read_pages(commit: str) -> dict[str, dict]:
         notebook_by_path = {
             PurePosixPath(member.name.partition(NOTEBOOK_FOLDER)[2]): archive.extractfile(member).read()
             for member in archive
-            if NOTEBOOK_FOLDER in member.name and member.name.endswith(".ipynb")
+            if member.isfile() and NOTEBOOK_FOLDER in member.name and member.name.endswith(".ipynb")
         }
     pages = [read_page(notebook_path, notebook) for notebook_path, notebook in sorted(notebook_by_path.items())]
     return {page["path"]: page for page in pages}
