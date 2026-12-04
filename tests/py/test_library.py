@@ -68,6 +68,15 @@ SEARCH_CASES = [
             "formation energy is in the simulation.",
         ],
     },
+    {
+        "query": "h-BN",
+        "rows": [
+            f"{VACANCY_PATH}: Vacancy in boron nitride | A vacancy in h-BN, as in Bertoldo et al. 2022. Its "
+            "formation energy is in the simulation.",
+            f"{VACANCY_PATH}_SIMULATION: Formation energy of the defect | Computes the energy of the vacancy in h-BN.",
+            "examples/specific_examples/Introduction: Specific Examples | Structures and simulations from publications.",
+        ],
+    },
     {"query": "vacancy slab", "rows": []},
 ]
 
