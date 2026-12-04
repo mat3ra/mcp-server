@@ -1,4 +1,4 @@
-# What the server serves: each repository's paths, each copied to its destination folder when the image is built.
+# What the server serves: each public repository's paths, each copied to its destination folder when the image is built.
 sources:
   - repository: mat3ra/api-examples
     branch: main

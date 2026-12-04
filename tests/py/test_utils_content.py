@@ -21,7 +21,7 @@ PAGE_CASES = [
         "path": "espresso/README.md",
         "title": "Quantum ESPRESSO tools",
         "description": "Scripts that prepare pw.x inputs.",
-        "text": "# Quantum ESPRESSO tools\n\nScripts that prepare pw.x inputs.",
+        "text": "---\nrender_macros: true\n---\n# Quantum ESPRESSO tools\n\nScripts that prepare pw.x inputs.",
     },
     {
         "path": "espresso/relax.py",

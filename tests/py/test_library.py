@@ -57,7 +57,7 @@ def test_search_examples(examples, monkeypatch):
     monkeypatch.setattr(library, "SEARCH_ROW_LIMIT", 1)
     assert search_examples("formation energy").splitlines() == [
         f"{VACANCY_PATH}_SIMULATION: Formation energy of the defect | Computes the energy of the vacancy in h-BN.",
-        "... 1 more pages: add words to the query to narrow them.",
+        "... 1 of 2 pages shown: add words to the query to narrow them.",
     ]
 
 

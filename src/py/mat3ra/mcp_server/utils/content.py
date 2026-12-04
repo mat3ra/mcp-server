@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 from importlib.metadata import distributions
 from itertools import accumulate, groupby
@@ -10,15 +11,16 @@ NOTEBOOK_SUFFIX = ".ipynb"
 COMMITS_FILE_NAME = ".commits"
 SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
+FRONT_MATTER_PATTERN = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 # Every file is served as Markdown.
 MARKDOWN_BY_SUFFIX = {NOTEBOOK_SUFFIX: read_notebook, ".md": str, ".py": get_python_block}
 
 
 def get_prose_lines(markdown: str) -> list[str]:
     """
-    Returns the stripped lines of markdown outside its ``` fences.
+    Returns the stripped lines of markdown outside its ``` fences and its leading YAML front matter.
     """
-    lines = [line.strip() for line in markdown.splitlines()]
+    lines = [line.strip() for line in FRONT_MATTER_PATTERN.sub("", markdown).splitlines()]
     fence_counts = accumulate(line.startswith("```") for line in lines)
     return [
         line for line, fence_count in zip(lines, fence_counts) if fence_count % 2 == 0 and not line.startswith("```")

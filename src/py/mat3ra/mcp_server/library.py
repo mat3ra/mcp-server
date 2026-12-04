@@ -29,7 +29,7 @@ def search_examples(query: str) -> str:
     pages = find_pages(PAGE_BY_PATH, query)
     rows = [f"{page['path']}: {page['title']} | {page['description']}" for page in pages[:SEARCH_ROW_LIMIT]]
     if len(pages) > SEARCH_ROW_LIMIT:
-        rows.append(f"... {len(pages) - SEARCH_ROW_LIMIT} more pages: add words to the query to narrow them.")
+        rows.append(f"... {SEARCH_ROW_LIMIT} of {len(pages)} pages shown: add words to the query to narrow them.")
     return "\n".join(rows)
 
 
