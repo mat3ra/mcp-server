@@ -318,6 +318,7 @@ jobs:
           | 🔨 Latest commit | [${DEPLOYED_SHA:0:7}]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$DEPLOYED_SHA) |
           | 🔍 Latest deploy log | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |
           | 😎 Deploy Preview | $ADDRESS |
+          | 📖 How to connect | ${ADDRESS%/mcp}/llms.txt |
           | 📚 Content | api-examples $EXAMPLES_SOURCE |
 
           Deleted when the pull request closes."
