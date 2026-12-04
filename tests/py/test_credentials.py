@@ -110,6 +110,7 @@ TOOLS_OF_EVERY_SOURCE = {
     "get_property",
     "search_docs",
     "read_doc",
+    "get_script",
 }
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy

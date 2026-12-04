@@ -1,5 +1,7 @@
+import ast
 import json
 import os
+import shlex
 import tarfile
 from collections import Counter
 from itertools import groupby
@@ -17,6 +19,13 @@ SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
 SEARCH_ROW_LIMIT = 10
 FOLDER_ROW_LIMIT = 100
+REQUIREMENT_BY_MODULE = {
+    "mat3ra.notebooks_utils": "mat3ra-notebooks-utils[jupyterlite]",
+    "mat3ra.made": "mat3ra-made[tools]",
+    "mat3ra.api_client": "mat3ra-api-client[tools]",
+}
+# A plotly figure shown outside a browser needs nbformat, which no mat3ra package requires.
+NBFORMAT_IMPORTS = ("plotly", "plot_strain_vs_area")
 
 
 def get_cell_text(cell: dict) -> str:
@@ -27,10 +36,35 @@ def get_cell_text(cell: dict) -> str:
     return source if cell["cell_type"] == "markdown" else f"```python\n{source}\n```"
 
 
+def read_settings(cells: list[dict]) -> dict[str, dict]:
+    """
+    Returns the top-level assignments of a literal to an UPPER_CASE name in the code cells, by name: the default, the
+    comment after it on its line, the cell's index and the value's node.
+    """
+    setting_by_name = {}
+    for cell_index, cell in enumerate(cells):
+        source = "".join(cell["source"])
+        for node in ast.parse(source).body if cell["cell_type"] == "code" else []:
+            if not (isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "").isupper()):
+                continue
+            try:
+                default = ast.literal_eval(node.value)
+            except ValueError:
+                continue
+            line_end = source.encode().split(b"\n")[node.end_lineno - 1][node.end_col_offset :].decode()
+            setting_by_name[node.targets[0].id] = {
+                "default": default,
+                "comment": line_end.partition("#")[2].strip(),
+                "cell_index": cell_index,
+                "value": node.value,
+            }
+    return setting_by_name
+
+
 def read_page(notebook_path: PurePosixPath, notebook: bytes) -> dict:
     """
     Returns the notebook's path ("examples", then its file path in the folder without suffix), title (first "# " line),
-    first paragraph of prose, and text, also casefolded for search. Blank cells are left out.
+    first paragraph of prose, text, also casefolded for search, cells and settings. Blank cells are left out.
     """
     cells = [cell for cell in json.loads(notebook)["cells"] if "".join(cell["source"]).strip()]
     markdown = "\n\n".join(get_cell_text(cell) for cell in cells if cell["cell_type"] == "markdown")
@@ -43,6 +77,8 @@ def read_page(notebook_path: PurePosixPath, notebook: bytes) -> dict:
         "description": next((" ".join(paragraph) for is_prose, paragraph in paragraphs if is_prose), ""),
         "text": text,
         "casefolded_text": text.casefold(),
+        "cells": cells,
+        "settings": read_settings(cells),
     }
 
 
@@ -68,14 +104,20 @@ PAGE_BY_PATH = {}
 
 def get_page_text(path: str) -> str:
     """
-    Returns the page's text, after a line naming its companion (structure X, simulation X_SIMULATION) if it has one.
+    Returns the page's text, after a line naming its companion (structure X, simulation X_SIMULATION) if it has one
+    and its settings with defaults and comments if it has any.
     """
     companion_path = (
         path.removesuffix(SIMULATION_SUFFIX) if path.endswith(SIMULATION_SUFFIX) else path + SIMULATION_SUFFIX
     )
     companion = PAGE_BY_PATH.get(companion_path)
     companion_line = f"Companion: {companion_path} ({companion['title']})\n\n" if companion else ""
-    return companion_line + PAGE_BY_PATH[path]["text"]
+    setting_lines = [
+        f"{name} = {setting['default']!r}  # {setting['comment']}".removesuffix("  # ")
+        for name, setting in PAGE_BY_PATH[path]["settings"].items()
+    ]
+    settings_block = "Settings (get_script sets them):\n" + "\n".join(setting_lines) + "\n\n" if setting_lines else ""
+    return companion_line + settings_block + PAGE_BY_PATH[path]["text"]
 
 
 def get_folder_listing(path: str) -> str:
@@ -141,6 +183,101 @@ def read_doc(path: str = "") -> str:
     if folder_path != path:
         raise ValueError(f"'{path}' is not in the library. '{folder_path}' holds:\n{get_folder_listing(folder_path)}")
     return get_folder_listing(path)
+
+
+def get_code_with_settings(page: dict, settings: dict) -> dict[int, str]:
+    """
+    Returns the code of the page's code cells by index, each given setting's value in place of its default.
+    """
+    setting_by_name = page["settings"]
+    unknown_names = sorted(settings.keys() - setting_by_name.keys())
+    if unknown_names:
+        raise ValueError(
+            f"{', '.join(unknown_names)}: not settings of {page['path']}. Its settings: {', '.join(setting_by_name)}."
+        )
+    lines_by_cell_index = {
+        cell_index: "".join(cell["source"]).encode().split(b"\n")
+        for cell_index, cell in enumerate(page["cells"])
+        if cell["cell_type"] == "code"
+    }
+    # The last setting is replaced first, so that the positions of those before it still hold.
+    for name in reversed([name for name in setting_by_name if name in settings]):
+        default, value, node = setting_by_name[name]["default"], settings[name], setting_by_name[name]["value"]
+        if not isinstance(value, (float, int) if isinstance(default, float) else type(default)):
+            raise ValueError(
+                f"{name} takes {type(default).__name__} values like its default {default!r}, not {value!r}."
+            )
+        lines = lines_by_cell_index[setting_by_name[name]["cell_index"]]
+        lines[node.lineno - 1 : node.end_lineno] = [
+            lines[node.lineno - 1][: node.col_offset]
+            + repr(value).encode()
+            + lines[node.end_lineno - 1][node.end_col_offset :]
+        ]
+    return {cell_index: b"\n".join(lines).decode() for cell_index, lines in lines_by_cell_index.items()}
+
+
+def indent_code(code: str) -> str:
+    """
+    Returns the code indented one level, except the lines that continue a multi-line string, so that it stays as it is.
+    """
+    string_line_numbers = {
+        line_number
+        for node in ast.walk(ast.parse(code))
+        if isinstance(node, (ast.Constant, ast.JoinedStr))
+        for line_number in range(node.lineno + 1, node.end_lineno + 1)
+    }
+    return "\n".join(
+        line if line_number in string_line_numbers else f"    {line}"
+        for line_number, line in enumerate(code.split("\n"), 1)
+    )
+
+
+def get_requirements(codes: list[str]) -> list[str]:
+    """
+    Returns the pip requirements of the mat3ra packages the code imports, and nbformat where it shows a plotly figure.
+    """
+    nodes = [node for code in codes for node in ast.walk(ast.parse(code))]
+    imported_names = {alias.name for node in nodes if isinstance(node, ast.Import) for alias in node.names} | {
+        f"{node.module}.{alias.name}" for node in nodes if isinstance(node, ast.ImportFrom) for alias in node.names
+    }
+    modules = {".".join(name.split(".")[:2]) for name in imported_names if name.startswith("mat3ra.")}
+    nbformat = ["nbformat"] if any(word in name for name in imported_names for word in NBFORMAT_IMPORTS) else []
+    return sorted(REQUIREMENT_BY_MODULE.get(module, module.replace(".", "-")) for module in modules) + nbformat
+
+
+@app.tool()
+def get_script(path: str, settings: dict = {}) -> str:
+    """
+    Returns a notebook of Mat3ra's examples as one Python script to save and run on the user's computer: a header with
+    what to pip install, how to run it and the settings used, then the notebook's cells inside async def main(), text as
+    comments. settings, e.g. {"MATERIAL_NAME": "Germanium"}, replace the defaults read_doc lists. The server runs none
+    of it.
+    """
+    page = PAGE_BY_PATH[path]
+    code_by_cell_index = get_code_with_settings(page, settings)
+    setting_lines = [
+        f"#     {name} = {value!r}"
+        for name, value in ({name: setting["default"] for name, setting in page["settings"].items()} | settings).items()
+    ]
+    header = [
+        f"# {page['title']} ({path} of Mat3ra's examples)",
+        "# Install: " + shlex.join(["pip", "install", *get_requirements(list(code_by_cell_index.values()))]),
+        f"# Run: python {path.rpartition('/')[2]}.py",
+        "# Settings:",
+        *setting_lines,
+    ]
+    body = [
+        indent_code(code_by_cell_index[cell_index])
+        if cell_index in code_by_cell_index
+        else "\n".join(f"    # {line}" for line in "".join(cell["source"]).splitlines())
+        for cell_index, cell in enumerate(page["cells"])
+    ] + ([] if code_by_cell_index else ["    pass"])
+    return (
+        "\n".join(header)
+        + "\n\nimport asyncio\n\n\nasync def main():\n"
+        + "\n\n".join(body)
+        + "\n\n\nasyncio.run(main())\n"
+    )
 
 
 def create_resource(path: str) -> TextResource:
