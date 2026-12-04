@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # The hosted Mat3ra MCP server: streamable HTTP, acting for each caller with the API token that
 # caller's own request carries. Nothing about any account is stored in the container.
 #
@@ -33,6 +34,9 @@ COPY src/ ./src/
 # The server takes its version from git tags, and the build context carries no git metadata, so it
 # is given one here. Its dependencies are the latest releases on PyPI at build time.
 RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
+
+# The notebooks the library tools serve, at a pinned commit; ADD takes a commit only as its full hash.
+ADD https://github.com/mat3ra/api-examples.git#a6e0756418e562c32f22904cc3ad771d02c34626:other/materials_designer examples/
 
 # Starts the server as the entrypoint does, up to the point of listening, and lists its tools.
 # Three failures would otherwise wait for the first request from outside: a dependency missing a
