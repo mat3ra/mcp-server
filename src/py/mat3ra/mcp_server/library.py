@@ -30,7 +30,7 @@ def read_page(notebook_path: Path, folder: Path) -> dict:
     cells = json.loads(notebook_path.read_text())["cells"]
     markdown = "\n\n".join(get_cell_text(cell) for cell in cells if cell["cell_type"] == "markdown")
     lines = [line.strip() for line in markdown.splitlines()]
-    paragraphs = groupby(lines, key=lambda line: bool(line) and not line.startswith(("#", "<")))
+    paragraphs = groupby(lines, key=lambda line: bool(line) and not line.startswith(("#", "<", ">")))
     return {
         "path": f"{folder.name}/{notebook_path.relative_to(folder).with_suffix('').as_posix()}",
         "title": next((line[2:] for line in lines if line.startswith("# ")), notebook_path.stem),
