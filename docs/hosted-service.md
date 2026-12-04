@@ -173,8 +173,8 @@ The branch to deploy is not the branch the run is started from ("Use workflow fr
 that one only chooses which copy of the workflow file runs, and is `main` unless changed.
 
 To try a change before it is merged, open a pull request. The workflow deploys it to its own
-service, `mcp-server-pr-<N>`, again on every push, and shows the address as the `preview` check
-of the pull request; the live service and `mcp.mat3ra.com` are untouched. The preview serves the
+service, `mcp-server-pr-<N>`, again on every push, and gives the address in a comment on the
+pull request, edited on each push; the live service and `mcp.mat3ra.com` are untouched. The preview serves the
 notebooks of the api-examples branch with the same name as the pull request's branch, when there
 is one, and api-examples `main` otherwise; re-run the workflow run to take that branch's newer
 commits. Closing the pull request deletes the service, so re-run a deploy only while its pull

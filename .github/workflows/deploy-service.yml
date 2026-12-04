@@ -54,8 +54,8 @@ jobs:
       # Records the live URL as a GitHub Deployment, so the running service is reachable from the
       # repository's Environments panel and from the commit that produced it.
       deployments: write
-      # Puts a preview's address on its pull request.
-      statuses: write
+      # Puts a preview's address in a comment on its pull request.
+      pull-requests: write
     env:
       # Repository variables (Settings → Secrets and variables → Actions → Variables), read once
       # here so the scripts below use plain shell variables.
@@ -136,6 +136,7 @@ jobs:
           GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --revision "$examples_ref" https://github.com/mat3ra/api-examples "$RUNNER_TEMP/api-examples"
           cp -r "$RUNNER_TEMP/api-examples/other/materials_designer" src/py/mat3ra/mcp_server/content
           git -C "$RUNNER_TEMP/api-examples" rev-parse HEAD > src/py/mat3ra/mcp_server/content/api-examples-commit
+          echo "EXAMPLES_SOURCE=$examples_ref at $(git -C "$RUNNER_TEMP/api-examples" rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Build and push the image
         id: image
@@ -302,14 +303,27 @@ jobs:
             echo "- built from: \`$DEPLOYED_BRANCH\` at \`$DEPLOYED_SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Show the preview's address on the pull request
+      - name: Put the preview's address in a comment on the pull request
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           ADDRESS: ${{ steps.report.outputs.address }}
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        # One comment per pull request, found by its first line and edited on every later push.
         run: |
-          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$DEPLOYED_SHA" \
-            --field state=success --field context=preview --field target_url="$ADDRESS" >/dev/null
+          body="**Preview of this pull request**
+
+          \`$ADDRESS\`
+
+          Built from $DEPLOYED_SHA with api-examples $EXAMPLES_SOURCE.
+          The preview is deleted when the pull request closes."
+          comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("**Preview of this pull request**"))) | .id' | head -n 1)
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --raw-field body="$body" >/dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST_NUMBER/comments" --raw-field body="$body" >/dev/null
+          fi
 
       - name: Record the deployment on GitHub
         if: github.event_name != 'pull_request'
