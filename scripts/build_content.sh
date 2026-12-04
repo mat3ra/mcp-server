@@ -2,8 +2,8 @@
 # Copies each folder content.yml lists into the package's content folder under its `served_as` name, and writes
 # content/sources.txt: one line per repository, its name and the commit the folders were copied from. JupyterLite's
 # scripts/build.sh builds its content the same way. On a pull request (GITHUB_HEAD_REF set), a repository's branch
-# with the pull request's branch name is used when it exists. Files stored in Git LFS are copied as pointers, so
-# content.yml never lists a folder of them.
+# with the pull request's branch name is used when it exists. Files stored in Git LFS are copied as pointers: do
+# not list a folder of them in content.yml.
 set -euo pipefail
 
 REPOSITORY_ROOT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
