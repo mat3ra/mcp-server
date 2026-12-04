@@ -6,7 +6,8 @@ from pathlib import Path, PurePosixPath
 from .notebook import read_notebook
 
 NOTEBOOK_SUFFIX = ".ipynb"
-COMMIT_FILE_NAME = ".commit"
+# "<repository name> <commit>" for each repository the pages were taken from, one per line.
+COMMITS_FILE_NAME = ".commits"
 SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
 
@@ -61,10 +62,14 @@ def get_source_line(content_path: Path) -> str:
     Returns each repository in content_path with the commit its pages were taken from, then the installed mat3ra-*
     packages with their versions.
     """
-    sources = [
-        f"{path.parent.name} {path.read_text().strip()}" for path in sorted(content_path.glob(f"*/{COMMIT_FILE_NAME}"))
-    ]
-    packages = sorted({f"{dist.name} {dist.version}" for dist in distributions() if dist.name.startswith("mat3ra-")})
+    sources = (content_path / COMMITS_FILE_NAME).read_text().splitlines()
+    packages = sorted(
+        {
+            f"{distribution.name} {distribution.version}"
+            for distribution in distributions()
+            if distribution.name.startswith("mat3ra-")
+        }
+    )
     return "; ".join([*sources, ", ".join(packages)])
 
 

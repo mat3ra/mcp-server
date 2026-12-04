@@ -6,12 +6,12 @@ from mat3ra.mcp_server import library
 from mat3ra.mcp_server.library import create_resource, read_doc, search_examples
 from mat3ra.mcp_server.utils.content import get_folder_listing, get_page_text, get_source_line, read_pages
 
-EXAMPLES_PATH = "api-examples/other/materials_designer"
+EXAMPLES_PATH = "made"
 VACANCY_PATH = f"{EXAMPLES_PATH}/specific_examples/vacancy_boron_nitride"
 READ_DOC_CASES = [
     {"path": VACANCY_PATH, "page_path": VACANCY_PATH},
     {"path": f"/{VACANCY_PATH}.ipynb", "page_path": VACANCY_PATH},
-    {"path": "espresso-tools/README.md", "page_path": "espresso-tools/README.md"},
+    {"path": "espresso/README.md", "page_path": "espresso/README.md"},
 ]
 
 

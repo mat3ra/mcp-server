@@ -4,7 +4,7 @@ import pytest
 
 from mat3ra.mcp_server.utils.content import find_pages, get_folder_listing, get_page_text, get_source_line, read_pages
 
-EXAMPLES_PATH = "api-examples/other/materials_designer"
+EXAMPLES_PATH = "made"
 VACANCY_PATH = f"{EXAMPLES_PATH}/specific_examples/vacancy_boron_nitride"
 VACANCY_TEXT = (
     "# Vacancy in boron nitride\n\nA vacancy in h-BN, as in Bertoldo et al. 2022. Its formation energy is in the "
@@ -18,13 +18,13 @@ PAGE_CASES = [
         "text": VACANCY_TEXT,
     },
     {
-        "path": "espresso-tools/README.md",
+        "path": "espresso/README.md",
         "title": "Quantum ESPRESSO tools",
         "description": "Scripts that prepare pw.x inputs.",
         "text": "# Quantum ESPRESSO tools\n\nScripts that prepare pw.x inputs.",
     },
     {
-        "path": "espresso-tools/relax.py",
+        "path": "espresso/relax.py",
         "title": "relax",
         "description": "",
         "text": "# Relaxes a structure with pw.x.\nprint('relax')\n",
@@ -36,13 +36,13 @@ PAGE_TEXT_CASES = [
     {"path": f"{EXAMPLES_PATH}/create_slab", "text": ""},
 ]
 FOLDER_LISTING_CASES = [
-    {"path": "", "row_limit": 100, "rows": ["api-examples/ (4 pages): ", "espresso-tools/ (2 pages): "]},
+    {"path": "", "row_limit": 100, "rows": ["espresso/ (2 pages): ", "made/ (4 pages): "]},
     {
-        "path": "espresso-tools",
+        "path": "espresso",
         "row_limit": 100,
         "rows": [
-            "espresso-tools/README.md: Quantum ESPRESSO tools | Scripts that prepare pw.x inputs.",
-            "espresso-tools/relax.py: relax | ",
+            "espresso/README.md: Quantum ESPRESSO tools | Scripts that prepare pw.x inputs.",
+            "espresso/relax.py: relax | ",
         ],
     },
     {
@@ -69,7 +69,7 @@ SEARCH_CASES = [
         "query": "h-BN",
         "paths": [VACANCY_PATH, f"{VACANCY_PATH}_SIMULATION", f"{EXAMPLES_PATH}/specific_examples/Introduction"],
     },
-    {"query": "pw.x", "paths": ["espresso-tools/README.md", "espresso-tools/relax.py"]},
+    {"query": "pw.x", "paths": ["espresso/README.md", "espresso/relax.py"]},
     {"query": "vacancy slab", "paths": []},
 ]
 

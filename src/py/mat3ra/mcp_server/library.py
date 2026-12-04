@@ -3,9 +3,16 @@ from pathlib import Path
 from mcp.server.fastmcp.resources import TextResource
 
 from .server import app
-from .utils.content import find_pages, get_folder_listing, get_page_text, get_source_line, read_pages
+from .utils.content import (
+    NOTEBOOK_SUFFIX,
+    find_pages,
+    get_folder_listing,
+    get_page_text,
+    get_source_line,
+    read_pages,
+)
 
-# The paths content.yml lists, each under its repository's name, put here by scripts/build_content.sh.
+# The paths content.yml lists, each in its destination folder, put here by scripts/build_content.sh.
 CONTENT_PATH = Path(__file__).parent / "content"
 SEARCH_ROW_LIMIT = 10
 FOLDER_ROW_LIMIT = 100
@@ -32,7 +39,7 @@ def read_doc(path: str = "") -> str:
     Reads the examples and docs this server carries: a folder lists its sub-folders and pages, a page returns its text
     and code; "" lists the sources with their commits.
     """
-    path = path.strip("/").removesuffix(".ipynb")
+    path = path.strip("/").removesuffix(NOTEBOOK_SUFFIX)
     if path in PAGE_BY_PATH:
         return get_page_text(PAGE_BY_PATH, path)
     folder_path = path

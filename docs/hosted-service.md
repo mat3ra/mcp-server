@@ -165,7 +165,7 @@ gh workflow run deploy-service.yml --repo mat3ra/mcp-server -f branch=main
 ```
 
 `branch` is the branch of this repository to build, `main` unless given; its `content.yml` names
-the repositories, refs and paths copied into the image. Each build also installs the newest
+the repositories, branches and paths copied into the image. Each build also installs the newest
 releases of the Mat3ra packages. `read_doc` with `""` names the commit of each repository and the
 package versions the service runs. The service runs what was
 deployed until the next deploy, so after trying another branch run the workflow for `main` again.
@@ -176,7 +176,7 @@ To try a change before it is merged, open a pull request. The workflow deploys i
 service, `mcp-server-pr-<N>`, again on every push, and gives the address in a comment on the
 pull request, edited on each push; the live service and `mcp.mat3ra.com` are untouched. The preview serves
 each repository of `content.yml` at its branch with the same name as the pull request's branch,
-when there is one, and at its listed ref otherwise; re-run the workflow run to take that branch's
+when there is one, and at its listed branch otherwise; re-run the workflow run to take that branch's
 newer commits. As Netlify's previews, the service stays after the pull request closes.
 Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
 
