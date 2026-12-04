@@ -1,0 +1,6 @@
+# What the server serves: each repository's paths, copied into the image when it is built.
+sources:
+  - repository: mat3ra/api-examples
+    ref: main
+    paths:
+      - other/materials_designer

@@ -161,23 +161,23 @@ The live service is deployed by hand; nothing replaces it on its own. Run the `d
 workflow from the Actions tab, or:
 
 ```bash
-gh workflow run deploy-service.yml --repo mat3ra/mcp-server -f branch=main -f examples_ref=main
+gh workflow run deploy-service.yml --repo mat3ra/mcp-server -f branch=main
 ```
 
-`branch` is the branch of this repository to build, `examples_ref` the api-examples branch or
-commit whose `other/materials_designer` is copied into the image; both are `main` unless given.
-Each build also installs the newest releases of the Mat3ra packages. `read_doc` with `""` names
-the api-examples commit and the package versions the service runs. The service runs what was
+`branch` is the branch of this repository to build, `main` unless given; its `content.yml` names
+the repositories, refs and paths copied into the image. Each build also installs the newest
+releases of the Mat3ra packages. `read_doc` with `""` names the commit of each repository and the
+package versions the service runs. The service runs what was
 deployed until the next deploy, so after trying another branch run the workflow for `main` again.
 The branch to deploy is not the branch the run is started from ("Use workflow from", or `--ref`):
 that one only chooses which copy of the workflow file runs, and is `main` unless changed.
 
 To try a change before it is merged, open a pull request. The workflow deploys it to its own
 service, `mcp-server-pr-<N>`, again on every push, and gives the address in a comment on the
-pull request, edited on each push; the live service and `mcp.mat3ra.com` are untouched. The preview serves the
-notebooks of the api-examples branch with the same name as the pull request's branch, when there
-is one, and api-examples `main` otherwise; re-run the workflow run to take that branch's newer
-commits. As Netlify's previews, the service stays after the pull request closes.
+pull request, edited on each push; the live service and `mcp.mat3ra.com` are untouched. The preview serves
+each repository of `content.yml` at its branch with the same name as the pull request's branch,
+when there is one, and at its listed ref otherwise; re-run the workflow run to take that branch's
+newer commits. As Netlify's previews, the service stays after the pull request closes.
 Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
 
 The workflow builds the image, deploys it, then asks the service four things without credentials:

@@ -1,107 +1,16 @@
-import json
-from collections import Counter
-from importlib.metadata import distributions
-from itertools import groupby
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from mcp.server.fastmcp.resources import TextResource
 
 from .server import app
+from .utils.content import find_pages, get_folder_listing, get_page_text, get_source_line, read_pages
 
-# other/materials_designer of api-examples and the file naming its commit, put here when the image is built.
+# The paths content.yml lists, each under its repository's name, put here by scripts/build_content.sh.
 CONTENT_PATH = Path(__file__).parent / "content"
-COMMIT_FILE_NAME = "api-examples-commit"
-SIMULATION_SUFFIX = "_SIMULATION"
-INTRODUCTION_NAME = "Introduction"
 SEARCH_ROW_LIMIT = 10
 FOLDER_ROW_LIMIT = 100
 
-
-def get_cell_text(cell: dict) -> str:
-    """
-    Returns a markdown cell as it is, a code cell in a Python fence.
-    """
-    source = "".join(cell["source"])
-    return source if cell["cell_type"] == "markdown" else f"```python\n{source}\n```"
-
-
-def read_page(notebook_path: PurePosixPath, notebook: bytes) -> dict:
-    """
-    Returns the notebook's path ("examples", then its file path in the folder without suffix), title (first "# " line),
-    first paragraph of prose, and text, also casefolded for search. Blank cells are left out.
-    """
-    cells = [cell for cell in json.loads(notebook)["cells"] if "".join(cell["source"]).strip()]
-    markdown = "\n\n".join(get_cell_text(cell) for cell in cells if cell["cell_type"] == "markdown")
-    lines = [line.strip() for line in markdown.splitlines()]
-    text = "\n\n".join(get_cell_text(cell) for cell in cells)
-    paragraphs = groupby(lines, key=lambda line: bool(line) and not line.startswith(("#", "<", ">")))
-    return {
-        "path": f"examples/{notebook_path.with_suffix('').as_posix()}",
-        "title": next((line[2:] for line in lines if line.startswith("# ")), notebook_path.stem),
-        "description": next((" ".join(paragraph) for is_prose, paragraph in paragraphs if is_prose), ""),
-        "text": text,
-        "casefolded_text": text.casefold(),
-    }
-
-
-def read_pages() -> dict[str, dict]:
-    """
-    Returns the page of every notebook in CONTENT_PATH, by its path; none when there is no such folder.
-    """
-    pages = [
-        read_page(path.relative_to(CONTENT_PATH), path.read_bytes()) for path in sorted(CONTENT_PATH.rglob("*.ipynb"))
-    ]
-    return {page["path"]: page for page in pages}
-
-
-def get_source_line() -> str:
-    """
-    Returns the api-examples commit the pages were taken from and the installed mat3ra-* packages with their versions.
-    """
-    commit = (CONTENT_PATH / COMMIT_FILE_NAME).read_text().strip()
-    packages = sorted({f"{dist.name} {dist.version}" for dist in distributions() if dist.name.startswith("mat3ra-")})
-    return f"api-examples {commit}; {', '.join(packages)}"
-
-
-PAGE_BY_PATH = read_pages()
-
-
-def get_page_text(path: str) -> str:
-    """
-    Returns the page's text, after a line naming its companion (structure X, simulation X_SIMULATION) if it has one.
-    """
-    companion_path = (
-        path.removesuffix(SIMULATION_SUFFIX) if path.endswith(SIMULATION_SUFFIX) else path + SIMULATION_SUFFIX
-    )
-    companion = PAGE_BY_PATH.get(companion_path)
-    companion_line = f"Companion: {companion_path} ({companion['title']})\n\n" if companion else ""
-    return companion_line + PAGE_BY_PATH[path]["text"]
-
-
-def get_folder_listing(path: str) -> str:
-    """
-    Returns the folder's sub-folders with page count and introduction, then its pages with title and first paragraph.
-    """
-    prefix = f"{path}/" if path else ""
-    relative_paths = [page_path[len(prefix) :] for page_path in PAGE_BY_PATH if page_path.startswith(prefix)]
-    page_count_by_subfolder = Counter(
-        relative_path.split("/")[0] for relative_path in relative_paths if "/" in relative_path
-    )
-    rows = [
-        f"{prefix}{name}/ ({count} pages): "
-        + PAGE_BY_PATH.get(f"{prefix}{name}/{INTRODUCTION_NAME}", {}).get("description", "")
-        for name, count in page_count_by_subfolder.items()
-    ] + [
-        f"{prefix}{relative_path}: {PAGE_BY_PATH[prefix + relative_path]['title']} | "
-        + PAGE_BY_PATH[prefix + relative_path]["description"]
-        for relative_path in relative_paths
-        if "/" not in relative_path
-    ]
-    if len(rows) > FOLDER_ROW_LIMIT:
-        rows = rows[:FOLDER_ROW_LIMIT] + [
-            f"... {len(rows) - FOLDER_ROW_LIMIT} more rows: narrow them with search_examples."
-        ]
-    return "\n".join(rows)
+PAGE_BY_PATH = read_pages(CONTENT_PATH)
 
 
 @app.tool()
@@ -111,14 +20,7 @@ def search_examples(query: str) -> str:
     of published structures and simulations, searchable by author or material) for every word of query in title, text
     or code; returns path, title and first paragraph, title matches first.
     """
-    words = set(query.casefold().split())
-    pages = [page for page in PAGE_BY_PATH.values() if all(word in page["casefolded_text"] for word in words)]
-    pages.sort(
-        key=lambda page: (
-            -sum(word in page["title"].casefold() for word in words),
-            page["path"].endswith(INTRODUCTION_NAME),
-        )
-    )
+    pages = find_pages(PAGE_BY_PATH, query)
     rows = [f"{page['path']}: {page['title']} | {page['description']}" for page in pages[:SEARCH_ROW_LIMIT]]
     if len(pages) > SEARCH_ROW_LIMIT:
         rows.append(f"... {len(pages) - SEARCH_ROW_LIMIT} more pages: add words to the query to narrow them.")
@@ -134,13 +36,17 @@ def read_doc(path: str = "") -> str:
     """
     path = path.strip("/").removesuffix(".ipynb")
     if path in PAGE_BY_PATH:
-        return get_page_text(path)
+        return get_page_text(PAGE_BY_PATH, path)
     folder_path = path
     while folder_path and not any(page_path.startswith(f"{folder_path}/") for page_path in PAGE_BY_PATH):
         folder_path = folder_path.rpartition("/")[0]
     if folder_path != path:
-        raise ValueError(f"'{path}' is not in the library. '{folder_path}' holds:\n{get_folder_listing(folder_path)}")
-    return get_folder_listing(path) if path or not PAGE_BY_PATH else f"{get_source_line()}\n{get_folder_listing(path)}"
+        raise ValueError(
+            f"'{path}' is not in the library. '{folder_path}' holds:\n"
+            + get_folder_listing(PAGE_BY_PATH, folder_path, FOLDER_ROW_LIMIT)
+        )
+    listing = get_folder_listing(PAGE_BY_PATH, path, FOLDER_ROW_LIMIT)
+    return listing if path or not PAGE_BY_PATH else f"{get_source_line(CONTENT_PATH)}\n{listing}"
 
 
 def create_resource(path: str) -> TextResource:
@@ -152,7 +58,7 @@ def create_resource(path: str) -> TextResource:
         name=PAGE_BY_PATH[path]["title"],
         description=PAGE_BY_PATH[path]["description"],
         mime_type="text/markdown",
-        text=get_page_text(path),
+        text=get_page_text(PAGE_BY_PATH, path),
     )
 
 

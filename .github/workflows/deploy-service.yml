@@ -11,7 +11,7 @@ name: deploy-service
 # exchanged for Google credentials, so no cloud key is stored in this repository.
 #
 # The live service is deployed only by hand: a manual run builds the branch it is given with the
-# api-examples notebooks of the branch or commit it is given. Each pull request is deployed to its
+# content its content.yml lists. Each pull request is deployed to its
 # own service, mcp-server-pr-<number>; its address is in a comment on the pull request. One-time project setup, the repository variables read below,
 # and how to connect are in docs/hosted-service.md.
 
@@ -23,10 +23,6 @@ on:
         # from" in the Actions tab, --ref on the command line), which only chooses the copy of this
         # file that runs.
         description: Branch to build and deploy
-        type: string
-        default: main
-      examples_ref:
-        description: api-examples branch or commit to take the notebooks from
         type: string
         default: main
   pull_request:
@@ -115,26 +111,10 @@ jobs:
       - name: Configure docker for Artifact Registry
         run: gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
 
-      - name: Put the api-examples notebooks into the package
-        # As JupyterLite's scripts/build.sh does for its content: the image carries
-        # other/materials_designer of api-examples at the branch or commit a manual run is given, and
-        # the commit it was taken from. A pull request takes api-examples' branch of the same name
-        # when there is one, else main. Files kept in Git LFS stay pointers: only the notebooks are
-        # read.
-        env:
-          EXAMPLES_REF: ${{ inputs.examples_ref }}
+      - name: Put the content of content.yml into the package
         run: |
-          examples_ref=${EXAMPLES_REF:-main}
-          if [ -n "$GITHUB_HEAD_REF" ]; then
-            # Exit 2: no such branch. Any other failure stops the step rather than falling back to main.
-            ref_status=0
-            git ls-remote --exit-code https://github.com/mat3ra/api-examples "refs/heads/$GITHUB_HEAD_REF" >/dev/null || ref_status=$?
-            if [ "$ref_status" = 0 ]; then examples_ref=$GITHUB_HEAD_REF; elif [ "$ref_status" != 2 ]; then exit "$ref_status"; fi
-          fi
-          GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --revision "$examples_ref" https://github.com/mat3ra/api-examples "$RUNNER_TEMP/api-examples"
-          cp -r "$RUNNER_TEMP/api-examples/other/materials_designer" src/py/mat3ra/mcp_server/content
-          git -C "$RUNNER_TEMP/api-examples" rev-parse HEAD > src/py/mat3ra/mcp_server/content/api-examples-commit
-          echo "EXAMPLES_SOURCE=$examples_ref at $(git -C "$RUNNER_TEMP/api-examples" rev-parse HEAD)" >> "$GITHUB_ENV"
+          content_sources=$(scripts/build_content.sh)
+          echo "CONTENT_SOURCES=${content_sources//$'\n'/; }" >> "$GITHUB_ENV"
 
       - name: Build and push the image
         id: image
@@ -234,7 +214,7 @@ jobs:
             | jq '.result.resources | length')
           echo "Resources offered: $resource_count"
           if [ "${resource_count:-0}" = 0 ]; then
-            echo "::error::$service_url/mcp lists no resources: the image was built without the api-examples notebooks"
+            echo "::error::$service_url/mcp lists no resources: the image was built without the content of content.yml"
             exit 1
           fi
 
@@ -317,7 +297,7 @@ jobs:
           | 🔍 Latest deploy log | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |
           | 😎 Deploy Preview | $ADDRESS |
           | 📖 How to connect | ${ADDRESS%/mcp}/llms.txt |
-          | 📚 Content | api-examples $EXAMPLES_SOURCE |"
+          | 📚 Content | $CONTENT_SOURCES |"
           comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST_NUMBER/comments" \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("mcp-server-pr-"))) | .id' | head -n 1)
           if [ -n "$comment_id" ]; then
