@@ -1,7 +1,7 @@
 #!/bin/bash
-# Copies each folder or file content.yml lists into the package's content folder under its served_as name and writes
-# content/sources.txt, one "<repository> <commit>" line each. On a pull request a repository's branch of the same
-# name is used when it exists. Git LFS files are copied as pointers.
+# Copies each folder or file content.yml lists into the package's content folder under its served_as name, converts
+# its notebooks to Markdown with jupytext and writes content/sources.txt, one "<repository> <commit>" line each. On a
+# pull request a repository's branch of the same name is used when it exists. Git LFS files are copied as pointers.
 set -euo pipefail
 
 REPOSITORY_ROOT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -40,3 +40,5 @@ for ((source_index = 0; source_index < source_count; source_index++)); do
   echo "$repository_name $commit" >> "$CONTENT_PATH/sources.txt"
   echo "$repository_name $branch at $commit"
 done
+find "$CONTENT_PATH" -name '*.ipynb' -exec jupytext --quiet --to md --opt notebook_metadata_filter=-all {} +
+find "$CONTENT_PATH" -name '*.ipynb' -delete
