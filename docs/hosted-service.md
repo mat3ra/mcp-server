@@ -151,7 +151,11 @@ gh variable set GCP_SERVICE_DOMAIN --repo mat3ra/mcp-server --body mcp.mat3ra.co
 ## 4. Deploy
 
 The service follows `main`: every push to `main`, a merged pull request among them, runs the
-`deploy-service` workflow and replaces what is running.
+`deploy-service` workflow and replaces what is running. So does a run once a day, at 06:17 UTC.
+Each build copies `other/materials_designer` of api-examples `main` as it is then into the image,
+and installs the newest releases of the Mat3ra packages, so a merge to api-examples or a new
+release reaches the service by the next day. `read_doc` with `""` names the api-examples commit
+and the package versions the service runs.
 
 To deploy without a push, run the workflow from the Actions tab, or:
 
@@ -159,8 +163,8 @@ To deploy without a push, run the workflow from the Actions tab, or:
 gh workflow run deploy-service.yml --repo mat3ra/mcp-server
 ```
 
-That deploys `main` again. To put another branch on the live service, to try a change before it
-is merged, fill in **Branch to build and deploy** in the Actions tab, or:
+That deploys `main` again. To put another branch on the live service, fill in **Branch to build
+and deploy** in the Actions tab, or:
 
 ```bash
 gh workflow run deploy-service.yml --repo mat3ra/mcp-server --field branch=BRANCH
@@ -171,11 +175,21 @@ done. The branch to deploy is not the branch the run is started from ("Use workf
 `--ref`): that one only chooses which copy of the workflow file runs, and is `main` unless
 changed.
 
-The workflow builds the image, deploys it, then asks the service two things without credentials:
-that it answers at all, and that it does not offer `login`. The first catches a deployment that is
-still private. `gcloud` can finish a deploy with only a warning when an organisation policy that
-restricts IAM members to its own domain refuses the public grant; if that is the cause, replace
-`--allow-unauthenticated` in the workflow with `--no-invoker-iam-check`.
+To try a change before it is merged, open a pull request. The workflow deploys it to its own
+service, `mcp-server-pr-<N>`, again on every push, and puts the address on the pull request as a
+deployment named after the service; the live service and `mcp.mat3ra.com` are untouched. The
+preview serves the notebooks of the api-examples branch with the same name as the pull request's
+branch, when there is one, and api-examples `main` otherwise; re-run the workflow run to take that
+branch's newer commits. Closing the pull request deletes the service, so re-run a deploy only while
+its pull request is open: a re-run after the close brings the preview back with nothing to delete
+it. Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
+
+The workflow builds the image, deploys it, then asks the service three things without credentials:
+that it answers at all, that it does not offer `login`, and that it lists the examples as
+resources. The first catches a deployment that is still private. `gcloud` can finish a deploy with
+only a warning when an organisation policy that restricts IAM members to its own domain refuses
+the public grant; if that is the cause, replace `--allow-unauthenticated` in the workflow with
+`--no-invoker-iam-check`.
 
 The service scales to zero when idle. The first call after a quiet period waits for the container
 to import its dependencies, several seconds; raise `--min-instances` in the workflow if that

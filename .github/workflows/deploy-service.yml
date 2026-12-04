@@ -10,10 +10,12 @@ name: deploy-service
 # Credentials for the deploy come from Workload Identity Federation: GitHub's OIDC token is
 # exchanged for Google credentials, so no cloud key is stored in this repository.
 #
-# The service follows main: every push to main, a merged pull request among them, deploys it. A
-# manual run deploys any branch, to try a change on the live service before it is merged or to put
-# main back afterwards. One-time project setup, the repository variables read below, and how to
-# connect are in docs/hosted-service.md.
+# The service follows main: every push to main, a merged pull request among them, deploys it, and
+# so does a run once a day, which takes what api-examples and the Mat3ra packages have published
+# since. A manual run deploys any branch, to try a change on the live service before it is merged
+# or to put main back afterwards. One-time project setup, the repository variables read below, and
+# how to connect are in docs/hosted-service.md. Each pull request is deployed to its own service,
+# mcp-server-pr-<number>, deleted when the pull request closes.
 
 on:
   workflow_dispatch:
@@ -28,19 +30,24 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: "17 6 * * *"
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
 
 concurrency:
-  group: deploy-service
+  group: ${{ github.event_name == 'pull_request' && format('deploy-service-pr-{0}', github.event.pull_request.number) || 'deploy-service' }}
   # A second run waits for the first: a deploy cancelled halfway leaves a pushed image and an
   # unchanged service, which reads as success from the registry and failure from the URL.
   cancel-in-progress: false
 
 env:
-  SERVICE_NAME: mcp-server
+  SERVICE_NAME: ${{ github.event_name == 'pull_request' && format('mcp-server-pr-{0}', github.event.pull_request.number) || 'mcp-server' }}
   IMAGE_NAME: mcp-server
 
 jobs:
   deploy:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -80,8 +87,9 @@ jobs:
       - name: Checkout the branch to deploy
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
-          # A manual run deploys the branch it was given; a push deploys the branch pushed to.
-          ref: ${{ inputs.branch || github.ref }}
+          # A manual run deploys the branch it was given; a push deploys the branch pushed to; a
+          # pull request deploys its own branch, not the merge GitHub prepares for it.
+          ref: ${{ inputs.branch || github.head_ref || github.ref }}
 
       - name: Name the commit being deployed
         # GITHUB_SHA and GITHUB_REF_NAME describe the branch the run was started from, which on a
@@ -91,7 +99,7 @@ jobs:
           MANUAL_BRANCH: ${{ inputs.branch }}
         run: |
           echo "DEPLOYED_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          echo "DEPLOYED_BRANCH=${MANUAL_BRANCH:-$GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          echo "DEPLOYED_BRANCH=${MANUAL_BRANCH:-${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}}" >> "$GITHUB_ENV"
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
@@ -109,6 +117,20 @@ jobs:
       - name: Configure docker for Artifact Registry
         run: gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
 
+      - name: Put the api-examples notebooks into the package
+        # As JupyterLite's scripts/build.sh does for its content: the image carries
+        # other/materials_designer of api-examples as it is at build time, and the commit it was
+        # taken from. A pull request takes api-examples' branch of the same name when there is one.
+        # Files kept in Git LFS stay pointers: only the notebooks are read.
+        run: |
+          examples_ref=main
+          if [ -n "$GITHUB_HEAD_REF" ] && git ls-remote --exit-code https://github.com/mat3ra/api-examples "refs/heads/$GITHUB_HEAD_REF" >/dev/null; then
+            examples_ref=$GITHUB_HEAD_REF
+          fi
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --branch "$examples_ref" https://github.com/mat3ra/api-examples "$RUNNER_TEMP/api-examples"
+          cp -r "$RUNNER_TEMP/api-examples/other/materials_designer" src/py/mat3ra/mcp_server/content
+          git -C "$RUNNER_TEMP/api-examples" rev-parse HEAD > src/py/mat3ra/mcp_server/content/api-examples-commit
+
       - name: Build and push the image
         id: image
         # No layer cache on purpose. The dependencies in pyproject.toml are unpinned, so a deploy
@@ -116,7 +138,9 @@ jobs:
         # cache, and the image is small enough that the cache would save little.
         run: |
           image="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$GCP_ARTIFACT_REPOSITORY/$IMAGE_NAME"
-          docker build --tag "$image:$DEPLOYED_SHA" --tag "$image:latest" .
+          tags=(--tag "$image:$DEPLOYED_SHA")
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then tags+=(--tag "$image:latest"); fi
+          docker build "${tags[@]}" .
           docker push --all-tags "$image"
           echo "uri=$image:$DEPLOYED_SHA" >> "$GITHUB_OUTPUT"
 
@@ -191,11 +215,22 @@ jobs:
             exit 1
           fi
 
+          resource_count=$(curl --fail --silent --show-error "$service_url/mcp" \
+            --header "Content-Type: application/json" \
+            --header "Accept: application/json" \
+            --data '{"jsonrpc":"2.0","id":2,"method":"resources/list"}' \
+            | jq '.result.resources | length')
+          echo "Resources offered: $resource_count"
+          if [ "$resource_count" = 0 ]; then
+            echo "::error::$service_url/mcp lists no resources: the image was built without the api-examples notebooks"
+            exit 1
+          fi
+
       - name: Map the custom domain
         # Runs only when GCP_SERVICE_DOMAIN is set. Prerequisite (once): the domain is verified
         # in Google Search Console with the deployer service account added as a verified owner —
         # Cloud Run refuses a mapping from a caller who cannot prove ownership of the domain.
-        if: vars.GCP_SERVICE_DOMAIN != ''
+        if: vars.GCP_SERVICE_DOMAIN != '' && github.event_name != 'pull_request'
         run: |
           if ! gcloud beta run domain-mappings describe \
               --domain "$GCP_SERVICE_DOMAIN" \
@@ -237,7 +272,7 @@ jobs:
           SERVICE_URL: ${{ steps.service.outputs.url }}
           IMAGE_URI: ${{ steps.image.outputs.uri }}
         run: |
-          if [ -n "$GCP_SERVICE_DOMAIN" ]; then
+          if [ -n "$GCP_SERVICE_DOMAIN" ] && [ "$GITHUB_EVENT_NAME" != pull_request ]; then
             address="https://$GCP_SERVICE_DOMAIN/mcp"
           else
             address="$SERVICE_URL/mcp"
@@ -262,9 +297,9 @@ jobs:
         # deployment until every commit status on the ref has passed, a race this workflow cannot
         # win when it runs beside the checks of the same commit.
         run: |
-          deployment_id=$(jq --null-input --arg ref "$DEPLOYED_SHA" '{
+          deployment_id=$(jq --null-input --arg ref "$DEPLOYED_SHA" --arg environment "$SERVICE_NAME" '{
               ref: $ref,
-              environment: "mcp-server",
+              environment: $environment,
               auto_merge: false,
               required_contexts: [],
               description: "Mat3ra MCP server on Cloud Run"
@@ -278,3 +313,34 @@ jobs:
               "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" --input - >/dev/null
 
           echo "Recorded deployment $deployment_id -> $ADDRESS"
+
+  delete-preview:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+      deployments: write
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Delete the preview service and mark its deployments inactive
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing_service=$(gcloud run services list --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
+            --filter "metadata.name=$SERVICE_NAME" --format "value(metadata.name)")
+          if [ -n "$existing_service" ]; then
+            gcloud run services delete "$SERVICE_NAME" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --quiet
+          fi
+          for deployment_id in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=$SERVICE_NAME" --jq '.[].id'); do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" --field state=inactive >/dev/null
+          done
