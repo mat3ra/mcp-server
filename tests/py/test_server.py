@@ -8,9 +8,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from mat3ra.mcp_server.material import get_material
+from mat3ra.mcp_server import server
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
 
 SERVER_URL = "http://localhost:8000"
+DOCUMENTATION_URL = "https://docs.example.com/mcp-server/"
 
 
 @pytest.fixture(scope="module")
@@ -27,11 +29,31 @@ def test_describe(http_client):
     text = html.unescape(response.text)
 
     assert response.headers["content-type"].startswith("text/html")
-    assert f"\nMCP address: {SERVER_URL}/mcp\n" in text
-    assert f"\ncurl -s {SERVER_URL}/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d " in text
-    assert f"-d '{CALL_TOOL_REQUEST}'\n" in text
-    assert app.instructions in text
-    assert "$" not in text
+    assert http_client.get("/llms.txt").text in text
+
+
+def test_describe_redirects_to_documentation(http_client, monkeypatch):
+    monkeypatch.setattr(server, "DOCUMENTATION_URL", DOCUMENTATION_URL)
+
+    response = http_client.get("/", follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["location"] == DOCUMENTATION_URL
+    assert http_client.get("/llms.txt").status_code == 200
+
+
+def test_describe_as_text(http_client):
+    response = http_client.get("/llms.txt")
+    lines = response.text.splitlines()
+
+    assert response.headers["content-type"].startswith("text/plain")
+    assert f"MCP address: {SERVER_URL}/mcp" in lines
+    assert (
+        f"curl -s {SERVER_URL}/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{CALL_TOOL_REQUEST}'"
+        in lines
+    )
+    assert lines[-1] == app.instructions
+    assert "$" not in response.text
 
 
 def test_favicon(http_client):

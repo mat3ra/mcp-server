@@ -53,7 +53,7 @@ It acts with the platform login saved on this machine and is for local use.
 claude mcp add --transport http mat3ra http://localhost:8000/mcp
 ```
 
-Without an MCP client, each tool call is one POST; `curl http://localhost:8000/` prints these lines and the call order:
+Without an MCP client, each tool call is one POST; `curl http://localhost:8000/llms.txt` prints these lines and the call order:
 
 ```bash
 curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'

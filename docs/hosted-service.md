@@ -6,6 +6,13 @@ and a Mat3ra account, not a Python environment.
 Anyone can reach it. It holds no login of its own: every request carries its caller's API token,
 the server passes that token to the platform for the length of the call, and keeps nothing.
 
+The page for people who use the service is on the documentation site:
+<https://docs.mat3ra.com/developers/mcp-server/overview/>. A browser that opens
+`https://mcp.mat3ra.com` is redirected there. The image names the page in
+`MAT3RA_MCP_DOCUMENTATION_URL`; a server started without that variable, as a local one is, shows
+its own page instead. Either way, `/llms.txt` gives the server's address and the lines that call
+it as plain text. This file is for whoever deploys the service.
+
 ## 1. Connect
 
 Generate an API token on the platform: Account Preferences → **API Token** → `Generate new token`
@@ -184,12 +191,12 @@ branch's newer commits. Closing the pull request deletes the service, so re-run 
 its pull request is open: a re-run after the close brings the preview back with nothing to delete
 it. Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
 
-The workflow builds the image, deploys it, then asks the service three things without credentials:
-that it answers at all, that it does not offer `login`, and that it lists the examples as
-resources. The first catches a deployment that is still private. `gcloud` can finish a deploy with
-only a warning when an organisation policy that restricts IAM members to its own domain refuses
-the public grant; if that is the cause, replace `--allow-unauthenticated` in the workflow with
-`--no-invoker-iam-check`.
+The workflow builds the image, deploys it, then asks the service four things without credentials:
+that it answers at all, that it does not offer `login`, that the documentation page its address
+redirects to exists, and that it lists the examples as resources. The first catches a deployment
+that is still private. `gcloud` can finish a deploy with only a warning when an organisation policy
+that restricts IAM members to its own domain refuses the public grant; if that is the cause, replace
+`--allow-unauthenticated` in the workflow with `--no-invoker-iam-check`.
 
 The service scales to zero when idle. The first call after a quiet period waits for the container
 to import its dependencies, several seconds; raise `--min-instances` in the workflow if that

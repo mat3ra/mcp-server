@@ -18,11 +18,16 @@ FROM python:3.11-slim
 # only from loopback unless told otherwise, and without it the server gives its own address as
 # http:// on the page that tells people which lines to copy. Believing it from any source is safe
 # here: that page is the only thing the scheme changes.
+#
+# MAT3RA_MCP_DOCUMENTATION_URL: where a browser that opens the service's address is sent. The
+# documentation is published separately from this image: the page must be live before an image
+# naming it is deployed, and the deploy workflow checks that it answers.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     FASTMCP_HOST=0.0.0.0 \
     MAT3RA_MCP_CREDENTIAL_SOURCE=request_headers \
+    MAT3RA_MCP_DOCUMENTATION_URL=https://docs.mat3ra.com/developers/mcp-server/overview/ \
     FORWARDED_ALLOW_IPS="*"
 
 WORKDIR /app
