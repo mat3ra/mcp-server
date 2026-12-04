@@ -1,0 +1,8 @@
+Mat3ra MCP server: tools to find materials and run calculations on the Mat3ra platform.
+MCP address: $mcp_url
+An MCP client can add this address as an HTTP MCP server. Otherwise, each tool call is one POST:
+List the tools:
+curl -s $mcp_url -H 'Content-Type: application/json' -H 'Accept: application/json' -d '$list_tools_request'
+Call a tool:
+curl -s $mcp_url -H 'Content-Type: application/json' -H 'Accept: application/json' -d '$call_tool_request'
+$instructions
