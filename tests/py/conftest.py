@@ -5,19 +5,12 @@ import pytest
 from mat3ra.api_client import APIClient
 
 CELLS_BY_NOTEBOOK_PATH = {
-    "made/create_slab": [
+    "made/create_slab.ipynb": [
         {"cell_type": "markdown", "source": ""},
         {"cell_type": "markdown", "source": "# Create a slab\n\nCreate a slab from a bulk material."},
         {"cell_type": "code", "source": "from mat3ra.made.tools.helpers import create_slab\n\nhelp(create_slab)"},
     ],
-    "made/specific_examples/Introduction": [
-        {
-            "cell_type": "markdown",
-            "source": "# Specific Examples\n\nStructures and simulations from publications.\n\n"
-            "| [Vacancy in h-BN](vacancy_boron_nitride.ipynb) |",
-        }
-    ],
-    "made/specific_examples/vacancy_boron_nitride": [
+    "made/specific_examples/vacancy_boron_nitride.ipynb": [
         {
             "cell_type": "markdown",
             "source": "# Vacancy in boron nitride\n\nA vacancy in h-BN, as in Bertoldo et al. 2022. Its formation "
@@ -25,7 +18,7 @@ CELLS_BY_NOTEBOOK_PATH = {
         },
         {"cell_type": "code", "source": "from mat3ra.made.tools.helpers import create_vacancy\n\nhelp(create_vacancy)"},
     ],
-    "made/specific_examples/vacancy_boron_nitride_SIMULATION": [
+    "made/specific_examples/vacancy_boron_nitride_SIMULATION.ipynb": [
         {
             "cell_type": "markdown",
             "source": "# Formation energy of the defect\n\n> The QPOD database, 2022.\n\nComputes the energy of the vacancy in h-BN.",
@@ -35,7 +28,7 @@ CELLS_BY_NOTEBOOK_PATH = {
 }
 TEXT_BY_FILE_PATH = {
     "espresso/README.md": "---\nrender_macros: true\n---\n# Quantum ESPRESSO tools\n\nScripts that prepare pw.x inputs.",
-    "espresso/relax.py": "# Relaxes a structure with pw.x.\nprint('relax')\n",
+    "espresso/examples/relax.py": "# Relaxes a structure with pw.x.\nprint('relax')\n",
     "espresso/__init__.py": "",
     "sources.txt": "api-examples a6e0756418e562c32f22904cc3ad771d02c34626\n"
     "espresso-tools 0123456789abcdef0123456789abcdef01234567\n",
@@ -50,7 +43,7 @@ def content_path(tmp_path):
     sources.txt among them.
     """
     text_by_file_path = {
-        **{f"{path}.ipynb": json.dumps({"cells": cells}) for path, cells in CELLS_BY_NOTEBOOK_PATH.items()},
+        **{path: json.dumps({"cells": cells}) for path, cells in CELLS_BY_NOTEBOOK_PATH.items()},
         **TEXT_BY_FILE_PATH,
     }
     for path, text in text_by_file_path.items():

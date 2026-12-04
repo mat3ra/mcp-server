@@ -1,23 +1,35 @@
+from importlib.metadata import distributions
 from pathlib import Path
 
 from mcp.server.fastmcp.resources import TextResource
 
 from .server import app
-from .utils.content import (
-    NOTEBOOK_SUFFIX,
-    find_pages,
-    get_folder_listing,
-    get_page_text,
-    get_source_line,
-    read_pages,
-)
+from .utils.pages import find_pages, get_folder_listing, read_pages
 
 # The folders content.yml lists, each under its `served_as` name, copied here by scripts/build_content.sh.
 CONTENT_PATH = Path(__file__).parent / "content"
+# Written by scripts/build_content.sh: one line per repository the pages were copied from, "<name> <commit>".
+SOURCES_FILE_NAME = "sources.txt"
 SEARCH_ROW_LIMIT = 10
 FOLDER_ROW_LIMIT = 100
 
 PAGE_BY_PATH = read_pages(CONTENT_PATH)
+
+
+def get_source_line(content_path: Path) -> str:
+    """
+    Returns each repository in content_path with the commit its pages were taken from, then the installed mat3ra-*
+    packages with their versions.
+    """
+    sources = (content_path / SOURCES_FILE_NAME).read_text().splitlines()
+    packages = sorted(
+        {
+            f"{distribution.name} {distribution.version}"
+            for distribution in distributions()
+            if distribution.name.startswith("mat3ra-")
+        }
+    )
+    return "; ".join([*sources, ", ".join(packages)])
 
 
 @app.tool()
@@ -39,9 +51,9 @@ def read_doc(path: str = "") -> str:
     Reads the examples and docs this server carries: a folder lists its sub-folders and pages, a page returns its text
     and code; "" lists the sources with their commits.
     """
-    path = path.strip("/").removesuffix(NOTEBOOK_SUFFIX)
+    path = path.strip("/")
     if path in PAGE_BY_PATH:
-        return get_page_text(PAGE_BY_PATH, path)
+        return PAGE_BY_PATH[path]["text"]
     folder_path = path
     while folder_path and not any(page_path.startswith(f"{folder_path}/") for page_path in PAGE_BY_PATH):
         folder_path = folder_path.rpartition("/")[0]
@@ -63,7 +75,7 @@ def create_resource(path: str) -> TextResource:
         name=PAGE_BY_PATH[path]["title"],
         description=PAGE_BY_PATH[path]["description"],
         mime_type="text/markdown",
-        text=get_page_text(PAGE_BY_PATH, path),
+        text=PAGE_BY_PATH[path]["text"],
     )
 
 
