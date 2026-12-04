@@ -191,7 +191,9 @@ gh workflow run update-content.yml --repo mat3ra/mcp-server
 ```
 
 The server is not rebuilt: Cloud Run starts a new revision of the same image. A revision that does
-not start takes no traffic, so a failed update leaves the previous content serving.
+not start takes no traffic, so a failed update leaves the previous content serving. The service's
+settings then hold the commit that could not be read, so deploys of the server from `main` fail too
+until a content update succeeds; the previous revision keeps serving meanwhile.
 
 ## 5. The mcp.mat3ra.com address
 

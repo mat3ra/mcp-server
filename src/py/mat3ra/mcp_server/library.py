@@ -162,6 +162,6 @@ def add_pages() -> None:
     """
     Reads the pages of api-examples at the commit MAT3RA_EXAMPLES_COMMIT names, main when unset, each also a resource.
     """
-    PAGE_BY_PATH.update(read_pages(os.environ.get("MAT3RA_EXAMPLES_COMMIT", "main")))
+    PAGE_BY_PATH.update(read_pages(EXAMPLES_COMMIT))
     for page_path in PAGE_BY_PATH:
         app.add_resource(create_resource(page_path))
