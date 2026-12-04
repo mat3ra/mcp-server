@@ -139,11 +139,11 @@ jobs:
         # --concurrency 8: the tools are synchronous, so one call waiting on the platform holds up
         # every other request on its instance. A low limit makes Cloud Run add an instance instead
         # of queueing callers behind each other. Safe because nothing is kept between requests.
+        shell: bash
         run: |
-          examples_commit_setting=()
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             examples_commit=$(git ls-remote https://github.com/mat3ra/api-examples "refs/heads/$GITHUB_HEAD_REF" | cut -f1)
-            [ -z "$examples_commit" ] || examples_commit_setting=(--update-env-vars "MAT3RA_EXAMPLES_COMMIT=$examples_commit")
+            examples_commit_setting=(--update-env-vars "MAT3RA_EXAMPLES_COMMIT=${examples_commit:-main}")
           fi
           gcloud run deploy "$SERVICE_NAME" \
             --project "$GCP_PROJECT_ID" \
@@ -293,7 +293,7 @@ jobs:
           echo "Recorded deployment $deployment_id -> $ADDRESS"
 
   delete-preview:
-    if: github.event.action == 'closed'
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
     runs-on: ubuntu-24.04
     permissions:
       id-token: write

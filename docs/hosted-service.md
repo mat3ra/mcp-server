@@ -176,12 +176,9 @@ service, `mcp-server-pr-<N>`, again on every push, and puts the address on the p
 deployment named after the service; the live service and `mcp.mat3ra.com` are untouched. The
 preview serves the notebooks of the api-examples branch with the same name as the pull request's
 branch, when there is one, and api-examples `main` otherwise; re-run the workflow run to take that
-branch's newer commits. Closing the pull request deletes the service. Connect as in section 1,
-with that address:
-
-```bash
-claude mcp add --transport http mat3ra-preview PREVIEW_ADDRESS --header "X-Account-Id: ACCOUNT_ID" --header "X-Auth-Token: AUTH_TOKEN"
-```
+branch's newer commits. Closing the pull request deletes the service, so re-run a deploy only while
+its pull request is open: a re-run after the close brings the preview back with nothing to delete
+it. Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
 
 The workflow builds the image, deploys it, then asks the service two things without credentials:
 that it answers at all, and that it does not offer `login`. The first catches a deployment that is
