@@ -35,7 +35,7 @@ git_describe_command = "git describe --tags --long"
 where = ["src/py"]
 
 [tool.setuptools.package-data]
-"mat3ra.mcp_server" = ["html/*.html"]
+"mat3ra.mcp_server" = ["html/*.html", "content/**/*.ipynb", "content/api-examples-commit"]
 
 [tool.pytest.ini_options]
 pythonpath = [

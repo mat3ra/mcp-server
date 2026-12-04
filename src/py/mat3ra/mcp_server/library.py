@@ -1,18 +1,16 @@
 import json
-import os
-import tarfile
 from collections import Counter
+from importlib.metadata import distributions
 from itertools import groupby
-from pathlib import PurePosixPath
-from urllib.request import urlopen
+from pathlib import Path, PurePosixPath
 
 from mcp.server.fastmcp.resources import TextResource
 
 from .server import app
 
-ARCHIVE_URL = "https://github.com/mat3ra/api-examples/archive/{commit}.tar.gz"
-NOTEBOOK_FOLDER = "/other/materials_designer/"
-DOWNLOAD_TIMEOUT_SECONDS = 60
+# other/materials_designer of api-examples and the file naming its commit, put here when the image is built.
+CONTENT_PATH = Path(__file__).parent / "content"
+COMMIT_FILE_NAME = "api-examples-commit"
 SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
 SEARCH_ROW_LIMIT = 10
@@ -46,24 +44,26 @@ def read_page(notebook_path: PurePosixPath, notebook: bytes) -> dict:
     }
 
 
-def read_pages(commit: str) -> dict[str, dict]:
+def read_pages() -> dict[str, dict]:
     """
-    Returns the page of every notebook in other/materials_designer of api-examples at the commit, by its path.
+    Returns the page of every notebook in CONTENT_PATH, by its path; none when there is no such folder.
     """
-    with (
-        urlopen(ARCHIVE_URL.format(commit=commit), timeout=DOWNLOAD_TIMEOUT_SECONDS) as response,
-        tarfile.open(fileobj=response, mode="r|gz") as archive,
-    ):
-        notebook_by_path = {
-            PurePosixPath(member.name.partition(NOTEBOOK_FOLDER)[2]): archive.extractfile(member).read()
-            for member in archive
-            if member.isfile() and NOTEBOOK_FOLDER in member.name and member.name.endswith(".ipynb")
-        }
-    pages = [read_page(notebook_path, notebook) for notebook_path, notebook in sorted(notebook_by_path.items())]
+    pages = [
+        read_page(path.relative_to(CONTENT_PATH), path.read_bytes()) for path in sorted(CONTENT_PATH.rglob("*.ipynb"))
+    ]
     return {page["path"]: page for page in pages}
 
 
-PAGE_BY_PATH = {}
+def get_source_line() -> str:
+    """
+    Returns the api-examples commit the pages were taken from and the installed mat3ra-* packages with their versions.
+    """
+    commit = (CONTENT_PATH / COMMIT_FILE_NAME).read_text().strip()
+    packages = sorted({f"{dist.name} {dist.version}" for dist in distributions() if dist.name.startswith("mat3ra-")})
+    return f"api-examples {commit}; {', '.join(packages)}"
+
+
+PAGE_BY_PATH = read_pages()
 
 
 def get_page_text(path: str) -> str:
@@ -140,7 +140,7 @@ def read_doc(path: str = "") -> str:
         folder_path = folder_path.rpartition("/")[0]
     if folder_path != path:
         raise ValueError(f"'{path}' is not in the library. '{folder_path}' holds:\n{get_folder_listing(folder_path)}")
-    return get_folder_listing(path)
+    return get_folder_listing(path) if path else f"{get_source_line()}\n{get_folder_listing(path)}"
 
 
 def create_resource(path: str) -> TextResource:
@@ -156,10 +156,5 @@ def create_resource(path: str) -> TextResource:
     )
 
 
-def add_pages() -> None:
-    """
-    Reads the pages of api-examples at the commit MAT3RA_EXAMPLES_COMMIT names, main when unset, each also a resource.
-    """
-    PAGE_BY_PATH.update(read_pages(os.environ.get("MAT3RA_EXAMPLES_COMMIT", "main")))
-    for page_path in PAGE_BY_PATH:
-        app.add_resource(create_resource(page_path))
+for page_path in PAGE_BY_PATH:
+    app.add_resource(create_resource(page_path))

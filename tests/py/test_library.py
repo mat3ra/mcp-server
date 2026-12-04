@@ -1,8 +1,6 @@
 import asyncio
-import io
 import json
-import tarfile
-from unittest.mock import MagicMock
+from importlib.metadata import version
 
 import pytest
 
@@ -45,7 +43,6 @@ CELLS_BY_PATH = {
     ],
 }
 READ_DOC_CASES = [
-    {"path": "", "text": "examples/ (4 pages): "},
     {
         "path": "examples",
         "text": "examples/specific_examples/ (3 pages): Structures and simulations from publications.\n"
@@ -86,32 +83,23 @@ SEARCH_CASES = [
 
 
 @pytest.fixture
-def examples(monkeypatch):
+def examples(tmp_path, monkeypatch):
     """
-    The library built from an api-examples archive of the four notebooks of CELLS_BY_PATH, a file that is not a notebook
-    in their folder and a notebook outside it; returns the patched urlopen.
+    The library read from a content folder of the four notebooks of CELLS_BY_PATH and the api-examples commit.
     """
-    content_by_name = {
-        f"other/materials_designer/{path}.ipynb": json.dumps({"cells": cells}).encode()
-        for path, cells in CELLS_BY_PATH.items()
-    } | {"other/materials_designer/__init__.py": b"", "other/stray.ipynb": json.dumps({"cells": []}).encode()}
-    archive_file = io.BytesIO()
-    with tarfile.open(fileobj=archive_file, mode="w:gz") as archive:
-        for name, content in content_by_name.items():
-            member = tarfile.TarInfo(f"api-examples-{EXAMPLES_COMMIT}/{name}")
-            member.size = len(content)
-            archive.addfile(member, io.BytesIO(content))
-    urlopen = MagicMock(return_value=io.BytesIO(archive_file.getvalue()))
-    monkeypatch.setattr(library, "urlopen", urlopen)
-    monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages(EXAMPLES_COMMIT))
-    return urlopen
+    for path, cells in CELLS_BY_PATH.items():
+        (tmp_path / f"{path}.ipynb").parent.mkdir(exist_ok=True)
+        (tmp_path / f"{path}.ipynb").write_text(json.dumps({"cells": cells}))
+    (tmp_path / library.COMMIT_FILE_NAME).write_text(f"{EXAMPLES_COMMIT}\n")
+    monkeypatch.setattr(library, "CONTENT_PATH", tmp_path)
+    monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages())
 
 
-def test_read_pages(examples):
-    examples.assert_called_once_with(
-        f"https://github.com/mat3ra/api-examples/archive/{EXAMPLES_COMMIT}.tar.gz",
-        timeout=library.DOWNLOAD_TIMEOUT_SECONDS,
-    )
+def test_read_doc_root(examples):
+    source_line, first_row = read_doc("").splitlines()[:2]
+    assert source_line.startswith(f"api-examples {EXAMPLES_COMMIT}; ")
+    assert f"mat3ra-made {version('mat3ra-made')}" in source_line
+    assert first_row == "examples/ (4 pages): "
 
 
 @pytest.mark.parametrize("case", READ_DOC_CASES)

@@ -113,10 +113,8 @@ TOOLS_OF_EVERY_SOURCE = {
 }
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy
-from mat3ra.mcp_server import library
 from mat3ra.mcp_server.server import app
 app.run = lambda transport: None
-library.add_pages = lambda: None
 runpy.run_module("mat3ra.mcp_server")
 tools = [tool.name for tool in asyncio.run(app.list_tools())]
 print(json.dumps({"tools": tools, "instructions": app.instructions}))
