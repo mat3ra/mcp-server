@@ -309,16 +309,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ADDRESS: ${{ steps.report.outputs.address }}
           PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
-        # One comment per pull request, found by its first line and edited on every later push.
+        # One comment per pull request, as Netlify posts on jupyterlite's, edited on every later push.
         run: |
-          body="**Preview of this pull request**
+          body="### ✅ Deploy Preview for $SERVICE_NAME ready!
 
-          \`$ADDRESS\`
+          | Name | Link |
+          | --- | --- |
+          | 🔨 Latest commit | [${DEPLOYED_SHA:0:7}]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$DEPLOYED_SHA) |
+          | 🔍 Latest deploy log | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |
+          | 😎 Deploy Preview | $ADDRESS |
+          | 📚 Content | api-examples $EXAMPLES_SOURCE |
 
-          Built from $DEPLOYED_SHA with api-examples $EXAMPLES_SOURCE.
-          The preview is deleted when the pull request closes."
+          Deleted when the pull request closes."
           comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST_NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("**Preview of this pull request**"))) | .id' | head -n 1)
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("mcp-server-pr-"))) | .id' | head -n 1)
           if [ -n "$comment_id" ]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --raw-field body="$body" >/dev/null
           else
