@@ -6,6 +6,8 @@ from pathlib import Path
 
 FRONT_MATTER_PATTERN = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 FENCE_MARKERS = ("```", "~~~")
+# CommonMark: a line indented by four spaces or a tab is code, not prose.
+INDENTED_CODE_PREFIXES = ("    ", "\t")
 NOT_PROSE_PREFIXES = ("#", "<", ">", "!!!")
 
 
@@ -44,9 +46,13 @@ def is_prose_line(line: str) -> bool:
 
 def get_prose_lines(markdown: str) -> list[str]:
     """
-    Returns the stripped lines of markdown outside its ``` and ~~~ fences and its leading YAML front matter.
+    Returns the stripped lines of markdown outside its ``` and ~~~ fences and its leading YAML front matter; an
+    indented line is returned blank.
     """
-    lines = [line.strip() for line in FRONT_MATTER_PATTERN.sub("", markdown).splitlines()]
+    lines = [
+        "" if line.startswith(INDENTED_CODE_PREFIXES) else line.strip()
+        for line in FRONT_MATTER_PATTERN.sub("", markdown).splitlines()
+    ]
     fence_counts = accumulate(line.startswith(FENCE_MARKERS) for line in lines)
     return [
         line
@@ -69,7 +75,7 @@ def read_page(file_path: Path, content: str) -> dict:
             (" ".join(paragraph) for is_prose, paragraph in groupby(lines, is_prose_line) if is_prose), ""
         ),
         "text": text,
-        "casefolded_text": f"{file_path.as_posix()}\n{text}".casefold(),
+        "search_text": f"{file_path.as_posix()}\n{text}".casefold(),
     }
 
 
@@ -115,6 +121,6 @@ def find_pages(page_by_path: dict[str, dict], query: str) -> list[dict]:
     Returns the pages holding every word of query in path, title, text or code, title matches first.
     """
     words = set(query.casefold().split())
-    pages = [page for page in page_by_path.values() if all(word in page["casefolded_text"] for word in words)]
+    pages = [page for page in page_by_path.values() if all(word in page["search_text"] for word in words)]
     pages.sort(key=lambda page: -sum(word in page["title"].casefold() for word in words))
     return pages

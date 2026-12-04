@@ -30,7 +30,10 @@ NOTEBOOK = {
         {"cell_type": "markdown", "source": "Prose."},
     ]
 }
-MARKDOWN_WITH_FENCES = "~~~bash\n# set the pseudopotential folder\n~~~\n!!! note\n# Relaxation\n\nRuns pw.x on a slab."
+MARKDOWN_WITH_FENCES = (
+    "~~~bash\n# set the pseudopotential folder\n~~~\n# Relaxation\n\n!!! warning\n    Needs pw.x 7.2 or later.\n\n"
+    "Runs pw.x on a slab."
+)
 PAGE_CASES = [
     {
         "path": VACANCY_PATH,

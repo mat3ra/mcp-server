@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copies each folder content.yml lists into the package's content folder under its served_as name and writes
+# Copies each folder or file content.yml lists into the package's content folder under its served_as name and writes
 # content/sources.txt, one "<repository> <commit>" line each. On a pull request a repository's branch of the same
 # name is used when it exists. Git LFS files are copied as pointers.
 set -euo pipefail
@@ -11,6 +11,7 @@ CLONE_ROOT_PATH="$(mktemp -d)"
 trap 'rm -rf "$CLONE_ROOT_PATH"' EXIT
 
 rm -rf "$CONTENT_PATH" && mkdir -p "$CONTENT_PATH"
+served_as_names=()
 source_count=$(yq '.sources | length' "$CONTENT_LIST_PATH")
 for ((source_index = 0; source_index < source_count; source_index++)); do
   repository=$(yq ".sources[$source_index].repository" "$CONTENT_LIST_PATH")
@@ -25,7 +26,14 @@ for ((source_index = 0; source_index < source_count; source_index++)); do
   clone_path="$CLONE_ROOT_PATH/$repository_name"
   GIT_LFS_SKIP_SMUDGE=1 git clone --quiet --depth 1 --branch "$branch" "https://github.com/$repository" "$clone_path"
   while IFS=$'\t' read -r path served_as; do
-    [ ! -e "$CONTENT_PATH/$served_as" ] || { echo "content.yml: '$served_as' is served twice or inside another entry" >&2; exit 1; }
+    # The +"..." form: macOS's bash 3.2 treats an empty array as unset under set -u.
+    for earlier_served_as in ${served_as_names[@]+"${served_as_names[@]}"}; do
+      if [[ "$served_as" == "$earlier_served_as" || "$served_as" == "$earlier_served_as"/* || "$earlier_served_as" == "$served_as"/* ]]; then
+        echo "content.yml: '$served_as' is served twice or overlaps another entry" >&2
+        exit 1
+      fi
+    done
+    served_as_names+=("$served_as")
     mkdir -p "$(dirname "$CONTENT_PATH/$served_as")" && cp -rL "$clone_path/$path" "$CONTENT_PATH/$served_as"
   done < <(yq ".sources[$source_index].folders[] | .path + \"\t\" + .served_as" "$CONTENT_LIST_PATH")
   commit=$(git -C "$clone_path" rev-parse HEAD)
