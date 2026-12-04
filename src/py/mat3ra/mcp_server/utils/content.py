@@ -49,11 +49,11 @@ def read_page(file_path: PurePosixPath, content: str) -> dict:
 def read_pages(content_path: Path) -> dict[str, dict]:
     """
     Returns the page of every file in content_path that READER_BY_SUFFIX reads, by its path; none when there is no
-    such folder.
+    such folder. Pages with no text are left out.
     """
     file_paths = sorted(path for path in content_path.rglob("*") if path.suffix in READER_BY_SUFFIX)
     pages = [read_page(path.relative_to(content_path), path.read_text(encoding="utf-8")) for path in file_paths]
-    return {page["path"]: page for page in pages}
+    return {page["path"]: page for page in pages if page["text"].strip()}
 
 
 def get_source_line(content_path: Path) -> str:

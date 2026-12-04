@@ -36,6 +36,7 @@ CELLS_BY_NOTEBOOK_PATH = {
 TEXT_BY_FILE_PATH = {
     "espresso-tools/README.md": "# Quantum ESPRESSO tools\n\nScripts that prepare pw.x inputs.",
     "espresso-tools/relax.py": "# Relaxes a structure with pw.x.\nprint('relax')\n",
+    "espresso-tools/__init__.py": "",
     "api-examples/.commit": "a6e0756418e562c32f22904cc3ad771d02c34626\n",
     "espresso-tools/.commit": "0123456789abcdef0123456789abcdef01234567\n",
 }

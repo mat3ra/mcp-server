@@ -16,9 +16,8 @@ PAGE_BY_PATH = read_pages(CONTENT_PATH)
 @app.tool()
 def search_examples(query: str) -> str:
     """
-    Searches Mat3ra's examples (worked notebooks of mat3ra-made, mat3ra-standata and mat3ra-api-client; reproductions
-    of published structures and simulations, searchable by author or material) for every word of query in title, text
-    or code; returns path, title and first paragraph, title matches first.
+    Searches the examples and docs this server carries for every word of query in title, text or code; returns path,
+    title and first paragraph, title matches first.
     """
     pages = find_pages(PAGE_BY_PATH, query)
     rows = [f"{page['path']}: {page['title']} | {page['description']}" for page in pages[:SEARCH_ROW_LIMIT]]
@@ -30,9 +29,8 @@ def search_examples(query: str) -> str:
 @app.tool()
 def read_doc(path: str = "") -> str:
     """
-    Reads Mat3ra's examples (worked notebooks of mat3ra-made, mat3ra-standata and mat3ra-api-client; reproductions of
-    published structures and simulations): a folder lists its sub-folders and pages, a page returns its text and code;
-    "" is the root.
+    Reads the examples and docs this server carries: a folder lists its sub-folders and pages, a page returns its text
+    and code; "" lists the sources with their commits.
     """
     path = path.strip("/").removesuffix(".ipynb")
     if path in PAGE_BY_PATH:

@@ -38,6 +38,14 @@ PAGE_TEXT_CASES = [
 FOLDER_LISTING_CASES = [
     {"path": "", "row_limit": 100, "rows": ["api-examples/ (4 pages): ", "espresso-tools/ (2 pages): "]},
     {
+        "path": "espresso-tools",
+        "row_limit": 100,
+        "rows": [
+            "espresso-tools/README.md: Quantum ESPRESSO tools | Scripts that prepare pw.x inputs.",
+            "espresso-tools/relax.py: relax | ",
+        ],
+    },
+    {
         "path": EXAMPLES_PATH,
         "row_limit": 100,
         "rows": [
