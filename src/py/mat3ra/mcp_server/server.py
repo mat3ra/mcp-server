@@ -5,12 +5,17 @@ from string import Template
 
 from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
-from starlette.responses import HTMLResponse
+from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
 from .credentials import credential_source
 
-# Read once, when the server starts: a package installed without the file fails here, not at the first request.
-INDEX_PAGE_TEMPLATE = Template((Path(__file__).parent / "html" / "index.html").read_text())
+DOCUMENTATION_URL_ENV_VAR = "MAT3RA_MCP_DOCUMENTATION_URL"
+# Where a browser that opens the server's address is sent. Unset, the server shows its own page instead.
+DOCUMENTATION_URL = os.environ.get(DOCUMENTATION_URL_ENV_VAR, "")
+HTML_DIRECTORY = Path(__file__).parent / "html"
+# Read once, when the server starts: a package installed without the files fails here, not at the first request.
+INDEX_PAGE_TEMPLATE = Template((HTML_DIRECTORY / "index.html").read_text())
+DESCRIPTION_TEMPLATE = Template((HTML_DIRECTORY / "llms.txt").read_text())
 LIST_TOOLS_REQUEST = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 CALL_TOOL_REQUEST = (
     '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_material","arguments":{"query":"nickel"}}}'
@@ -31,17 +36,33 @@ app = FastMCP(
 )
 
 
-@app.custom_route("/", methods=["GET"])
-async def describe(request: Request) -> HTMLResponse:
+def get_description(request: Request) -> str:
     """
-    Returns the page html/index.html: what this server is, its MCP address, the curl lines that list and call its
-    tools, and the call order.
+    Returns the lines of html/llms.txt for the address the request came to: what this server is, its MCP address,
+    the curl lines that list and call its tools, and the call order.
     """
-    return HTMLResponse(
-        INDEX_PAGE_TEMPLATE.substitute(
-            mcp_url=html.escape(str(request.url.replace(path=app.settings.streamable_http_path)), quote=False),
-            list_tools_request=html.escape(LIST_TOOLS_REQUEST, quote=False),
-            call_tool_request=html.escape(CALL_TOOL_REQUEST, quote=False),
-            instructions=html.escape(app.instructions, quote=False),
-        )
+    return DESCRIPTION_TEMPLATE.substitute(
+        mcp_url=request.url.replace(path=app.settings.streamable_http_path),
+        list_tools_request=LIST_TOOLS_REQUEST,
+        call_tool_request=CALL_TOOL_REQUEST,
+        instructions=app.instructions,
     )
+
+
+@app.custom_route("/", methods=["GET"])
+async def describe(request: Request) -> Response:
+    """
+    Redirects to the documentation page if the server is configured with one; otherwise returns the page
+    html/index.html, which shows the server's description.
+    """
+    if DOCUMENTATION_URL:
+        return RedirectResponse(DOCUMENTATION_URL, status_code=302)
+    return HTMLResponse(INDEX_PAGE_TEMPLATE.substitute(description=html.escape(get_description(request), quote=False)))
+
+
+@app.custom_route("/llms.txt", methods=["GET"])
+async def describe_as_text(request: Request) -> PlainTextResponse:
+    """
+    Returns the server's description as plain text, for agents and command-line clients.
+    """
+    return PlainTextResponse(get_description(request))

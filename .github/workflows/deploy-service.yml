@@ -163,16 +163,23 @@ jobs:
 
           # The grant of public access can take a few seconds to apply after the first deploy.
           if ! curl --fail --silent --show-error --output /dev/null \
-              --retry 6 --retry-delay 5 --retry-all-errors "$service_url/"; then
-            echo "::error::$service_url/ does not answer an anonymous request. If the deploy step warned that setting the IAM policy failed, replace --allow-unauthenticated with --no-invoker-iam-check — see docs/hosted-service.md"
+              --retry 6 --retry-delay 5 --retry-all-errors "$service_url/llms.txt"; then
+            echo "::error::$service_url/llms.txt does not answer an anonymous request. If the deploy step warned that setting the IAM policy failed, replace --allow-unauthenticated with --no-invoker-iam-check — see docs/hosted-service.md"
             exit 1
           fi
 
           # The container only ever sees plain HTTP, so this shows up nowhere but on a deployed
-          # service: the page people copy their commands from must give an https address.
-          if ! curl --fail --silent --show-error "$service_url/" \
+          # service: the lines people copy their commands from must give an https address.
+          if ! curl --fail --silent --show-error "$service_url/llms.txt" \
               | grep --quiet "^MCP address: https://"; then
-            echo "::error::$service_url/ gives its MCP address without https. The server must trust X-Forwarded-Proto: FORWARDED_ALLOW_IPS, as the Dockerfile sets it."
+            echo "::error::$service_url/llms.txt gives its MCP address without https. The server must trust X-Forwarded-Proto: FORWARDED_ALLOW_IPS, as the Dockerfile sets it."
+            exit 1
+          fi
+
+          # The service's address sends a browser to the documentation, which is published from
+          # another repository. Followed to its end, the redirect must reach a page that exists.
+          if ! curl --fail --silent --show-error --location --output /dev/null "$service_url/"; then
+            echo "::error::$service_url/ redirects to a page that does not answer. MAT3RA_MCP_DOCUMENTATION_URL in the Dockerfile must name a published documentation page."
             exit 1
           fi
 
