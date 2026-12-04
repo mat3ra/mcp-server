@@ -4,11 +4,12 @@ import os
 import shlex
 import tarfile
 from collections import Counter
+from functools import partial
 from itertools import groupby
 from pathlib import PurePosixPath
 from urllib.request import urlopen
 
-from mcp.server.fastmcp.resources import TextResource
+from mcp.server.fastmcp.resources import FunctionResource
 
 from .server import app
 
@@ -64,7 +65,7 @@ def read_settings(cells: list[dict]) -> dict[str, dict]:
 def read_page(notebook_path: PurePosixPath, notebook: bytes) -> dict:
     """
     Returns the notebook's path ("examples", then its file path in the folder without suffix), title (first "# " line),
-    first paragraph of prose, text, also casefolded for search, cells and settings. Blank cells are left out.
+    first paragraph of prose, text, also casefolded for search, and cells. Blank cells are left out.
     """
     cells = [cell for cell in json.loads(notebook)["cells"] if "".join(cell["source"]).strip()]
     markdown = "\n\n".join(get_cell_text(cell) for cell in cells if cell["cell_type"] == "markdown")
@@ -78,7 +79,6 @@ def read_page(notebook_path: PurePosixPath, notebook: bytes) -> dict:
         "text": text,
         "casefolded_text": text.casefold(),
         "cells": cells,
-        "settings": read_settings(cells),
     }
 
 
@@ -114,7 +114,7 @@ def get_page_text(path: str) -> str:
     companion_line = f"Companion: {companion_path} ({companion['title']})\n\n" if companion else ""
     setting_lines = [
         f"{name} = {setting['default']!r}  # {setting['comment']}".removesuffix("  # ")
-        for name, setting in PAGE_BY_PATH[path]["settings"].items()
+        for name, setting in read_settings(PAGE_BY_PATH[path]["cells"]).items()
     ]
     settings_block = "Settings (get_script sets them):\n" + "\n".join(setting_lines) + "\n\n" if setting_lines else ""
     return companion_line + settings_block + PAGE_BY_PATH[path]["text"]
@@ -185,11 +185,10 @@ def read_doc(path: str = "") -> str:
     return get_folder_listing(path)
 
 
-def get_code_with_settings(page: dict, settings: dict) -> dict[int, str]:
+def get_code_with_settings(page: dict, setting_by_name: dict[str, dict], settings: dict) -> dict[int, str]:
     """
     Returns the code of the page's code cells by index, each given setting's value in place of its default.
     """
-    setting_by_name = page["settings"]
     unknown_names = sorted(settings.keys() - setting_by_name.keys())
     if unknown_names:
         raise ValueError(
@@ -202,11 +201,7 @@ def get_code_with_settings(page: dict, settings: dict) -> dict[int, str]:
     }
     # The last setting is replaced first, so that the positions of those before it still hold.
     for name in reversed([name for name in setting_by_name if name in settings]):
-        default, value, node = setting_by_name[name]["default"], settings[name], setting_by_name[name]["value"]
-        if not isinstance(value, (float, int) if isinstance(default, float) else type(default)):
-            raise ValueError(
-                f"{name} takes {type(default).__name__} values like its default {default!r}, not {value!r}."
-            )
+        value, node = settings[name], setting_by_name[name]["value"]
         lines = lines_by_cell_index[setting_by_name[name]["cell_index"]]
         lines[node.lineno - 1 : node.end_lineno] = [
             lines[node.lineno - 1][: node.col_offset]
@@ -250,14 +245,15 @@ def get_script(path: str, settings: dict = {}) -> str:
     """
     Returns a notebook of Mat3ra's examples as one Python script to save and run on the user's computer: a header with
     what to pip install, how to run it and the settings used, then the notebook's cells inside async def main(), text as
-    comments. settings, e.g. {"MATERIAL_NAME": "Germanium"}, replace the defaults read_doc lists. The server runs none
-    of it.
+    comments. settings, e.g. {"MATERIAL_NAME": "Germanium"}, replace the defaults read_doc lists, each value as given.
+    The server runs none of it.
     """
     page = PAGE_BY_PATH[path]
-    code_by_cell_index = get_code_with_settings(page, settings)
+    setting_by_name = read_settings(page["cells"])
+    code_by_cell_index = get_code_with_settings(page, setting_by_name, settings)
     setting_lines = [
         f"#     {name} = {value!r}"
-        for name, value in ({name: setting["default"] for name, setting in page["settings"].items()} | settings).items()
+        for name, value in ({name: setting["default"] for name, setting in setting_by_name.items()} | settings).items()
     ]
     header = [
         f"# {page['title']} ({path} of Mat3ra's examples)",
@@ -280,16 +276,16 @@ def get_script(path: str, settings: dict = {}) -> str:
     )
 
 
-def create_resource(path: str) -> TextResource:
+def create_resource(path: str) -> FunctionResource:
     """
-    Returns the page as a Markdown resource at mat3ra://<path>, named by its title, with read_doc's text.
+    Returns the page as a Markdown resource at mat3ra://<path>, named by its title, with read_doc's text when read.
     """
-    return TextResource(
+    return FunctionResource(
         uri=f"mat3ra://{path}",
         name=PAGE_BY_PATH[path]["title"],
         description=PAGE_BY_PATH[path]["description"],
         mime_type="text/markdown",
-        text=get_page_text(path),
+        fn=partial(get_page_text, path),
     )
 
 

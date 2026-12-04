@@ -90,14 +90,6 @@ GET_SCRIPT_CASES = [
         "header": SLAB_SCRIPT_HEADER + "#     THICKNESS = 5\n#     VACUUM = 12\n#     DESCRIPTION = 'A thick slab'\n",
     },
 ]
-GET_SCRIPT_ERROR_CASES = [
-    {
-        "settings": {"THICKNES": 5},
-        "error": "THICKNES: not settings of examples/create_slab. "
-        "Its settings: MILLER_INDICES, THICKNESS, VACUUM, DESCRIPTION, USE_ORTHOGONAL_C.",
-    },
-    {"settings": {"THICKNESS": 2.5}, "error": "THICKNESS takes int values like its default 3, not 2.5."},
-]
 SEARCH_CASES = [
     {
         "query": "Bertoldo VACANCY",
@@ -211,8 +203,10 @@ def test_get_script(case, examples):
     assert ast.dump(ast.Module(ast.parse(script).body[-2].body, [])) == ast.dump(ast.Module(cell_nodes, []))
 
 
-@pytest.mark.parametrize("case", GET_SCRIPT_ERROR_CASES)
-def test_get_script_wrong_settings(case, examples):
+def test_get_script_unknown_setting(examples):
     with pytest.raises(ValueError) as error:
-        get_script("examples/create_slab", case["settings"])
-    assert str(error.value) == case["error"]
+        get_script("examples/create_slab", {"THICKNES": 5})
+    assert str(error.value) == (
+        "THICKNES: not settings of examples/create_slab. "
+        "Its settings: MILLER_INDICES, THICKNESS, VACUUM, DESCRIPTION, USE_ORTHOGONAL_C."
+    )
