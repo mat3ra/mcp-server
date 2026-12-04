@@ -102,6 +102,12 @@ def test_read_doc_root(examples):
     assert first_row == "examples/ (4 pages): "
 
 
+def test_read_doc_root_without_content(tmp_path, monkeypatch):
+    monkeypatch.setattr(library, "CONTENT_PATH", tmp_path / "content")
+    monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages())
+    assert read_doc("") == ""
+
+
 @pytest.mark.parametrize("case", READ_DOC_CASES)
 def test_read_doc(case, examples):
     assert read_doc(case["path"]).startswith(case["text"])

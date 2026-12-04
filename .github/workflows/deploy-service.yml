@@ -124,8 +124,11 @@ jobs:
         # Files kept in Git LFS stay pointers: only the notebooks are read.
         run: |
           examples_ref=main
-          if [ -n "$GITHUB_HEAD_REF" ] && git ls-remote --exit-code https://github.com/mat3ra/api-examples "refs/heads/$GITHUB_HEAD_REF" >/dev/null; then
-            examples_ref=$GITHUB_HEAD_REF
+          if [ -n "$GITHUB_HEAD_REF" ]; then
+            # Exit 2: no such branch. Any other failure stops the step rather than falling back to main.
+            ref_status=0
+            git ls-remote --exit-code https://github.com/mat3ra/api-examples "refs/heads/$GITHUB_HEAD_REF" >/dev/null || ref_status=$?
+            if [ "$ref_status" = 0 ]; then examples_ref=$GITHUB_HEAD_REF; elif [ "$ref_status" != 2 ]; then exit "$ref_status"; fi
           fi
           GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --branch "$examples_ref" https://github.com/mat3ra/api-examples "$RUNNER_TEMP/api-examples"
           cp -r "$RUNNER_TEMP/api-examples/other/materials_designer" src/py/mat3ra/mcp_server/content
@@ -221,7 +224,7 @@ jobs:
             --data '{"jsonrpc":"2.0","id":2,"method":"resources/list"}' \
             | jq '.result.resources | length')
           echo "Resources offered: $resource_count"
-          if [ "$resource_count" = 0 ]; then
+          if [ "${resource_count:-0}" = 0 ]; then
             echo "::error::$service_url/mcp lists no resources: the image was built without the api-examples notebooks"
             exit 1
           fi
@@ -341,6 +344,6 @@ jobs:
           if [ -n "$existing_service" ]; then
             gcloud run services delete "$SERVICE_NAME" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --quiet
           fi
-          for deployment_id in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=$SERVICE_NAME" --jq '.[].id'); do
+          for deployment_id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/deployments?environment=$SERVICE_NAME" --jq '.[].id'); do
             gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" --field state=inactive >/dev/null
           done

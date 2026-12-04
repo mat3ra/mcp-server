@@ -140,7 +140,7 @@ def read_doc(path: str = "") -> str:
         folder_path = folder_path.rpartition("/")[0]
     if folder_path != path:
         raise ValueError(f"'{path}' is not in the library. '{folder_path}' holds:\n{get_folder_listing(folder_path)}")
-    return get_folder_listing(path) if path else f"{get_source_line()}\n{get_folder_listing(path)}"
+    return get_folder_listing(path) if path or not PAGE_BY_PATH else f"{get_source_line()}\n{get_folder_listing(path)}"
 
 
 def create_resource(path: str) -> TextResource:
