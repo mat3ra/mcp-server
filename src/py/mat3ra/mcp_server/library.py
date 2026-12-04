@@ -88,33 +88,17 @@ def get_folder_listing(path: str) -> str:
     return "\n".join(rows)
 
 
-def get_matching_line(page: dict, words: list[str]) -> str:
-    """
-    Returns the line of the page's text holding the most of the words, other than the title line unless it alone does.
-    """
-    lines = [line.strip() for line in page["text"].splitlines()]
-    return max(
-        lines,
-        key=lambda line: (
-            any(word in line.casefold() for word in words),
-            line != f"# {page['title']}",
-            sum(word in line.casefold() for word in words),
-        ),
-    )
-
-
 @app.tool()
 def search_docs(query: str) -> str:
     """
     Searches Mat3ra's examples (worked notebooks of mat3ra-made, mat3ra-standata and mat3ra-api-client; reproductions
     of published structures and simulations, searchable by author or material) for every word of query in title, text
-    or code; returns path, title and matching line, title matches first. Search before writing any Python that uses
-    mat3ra packages, then read the page with read_doc.
+    or code; returns path, title and first paragraph, title matches first.
     """
     words = query.casefold().split()
     pages = [page for page in PAGE_BY_PATH.values() if all(word in page["text"].casefold() for word in words)]
     pages.sort(key=lambda page: -sum(word in page["title"].casefold() for word in words))
-    rows = [f"{page['path']}: {page['title']} | {get_matching_line(page, words)}" for page in pages[:SEARCH_ROW_LIMIT]]
+    rows = [f"{page['path']}: {page['title']} | {page['description']}" for page in pages[:SEARCH_ROW_LIMIT]]
     if len(pages) > SEARCH_ROW_LIMIT:
         rows.append(f"... {len(pages) - SEARCH_ROW_LIMIT} more pages: add words to the query to narrow them.")
     return "\n".join(rows)
@@ -125,7 +109,7 @@ def read_doc(path: str = "") -> str:
     """
     Reads Mat3ra's examples (worked notebooks of mat3ra-made, mat3ra-standata and mat3ra-api-client; reproductions of
     published structures and simulations): a folder lists its sub-folders and pages, a page returns its text and code;
-    "" is the root. Read the example before writing any Python that uses mat3ra packages; search_docs finds it.
+    "" is the root.
     """
     path = path.strip("/").removesuffix(".ipynb")
     if path in PAGE_BY_PATH:

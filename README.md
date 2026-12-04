@@ -64,7 +64,7 @@ Generating the token, deploying the server, and why it signs in this way are in 
 
 | Tool | Description |
 |---|---|
-| `search_docs(query)` | Returns the worked examples (notebooks of `mat3ra-made`, `mat3ra-standata` and `mat3ra-api-client`, and reproductions of published structures and simulations) whose title, text or code contain every word of the query, e.g. `Bertoldo vacancy boron nitride`, title matches first, each with its path and matching line. |
+| `search_docs(query)` | Returns the worked examples (notebooks of `mat3ra-made`, `mat3ra-standata` and `mat3ra-api-client`, and reproductions of published structures and simulations) whose title, text or code contain every word of the query, e.g. `Bertoldo vacancy boron nitride`, title matches first, each with its path, title and first paragraph. |
 | `read_doc(path="")` | Returns a folder of the examples with its sub-folders and pages, or a page with its text and code after a line naming its structure or simulation companion; `""` is the root. Each page is also the resource `mat3ra://<path>`. Only the hosted image carries the examples. |
 | `login()` | Signs in with a device login; returns the account name, or a URL and code to confirm, then call again. |
 | `get_material(query)` | Returns the Standata material whose name, filename, id, formula or common name is the query, e.g. `nickel` or `GaAs`. |

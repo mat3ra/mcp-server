@@ -1,18 +1,45 @@
 import asyncio
 import json
-from pathlib import Path
 
 import pytest
 
 from mat3ra.mcp_server import library
-from mat3ra.mcp_server.library import FOLDER_ROW_LIMIT, SEARCH_ROW_LIMIT, create_resource, read_doc, search_docs
+from mat3ra.mcp_server.library import create_resource, read_doc, search_docs
 
-EXAMPLES_FOLDER = Path(__file__).parent.parent / "fixtures" / "examples"
 VACANCY_PATH = "examples/specific_examples/vacancy_boron_nitride"
 VACANCY_TEXT = (
     "# Vacancy in boron nitride\n\nA vacancy in h-BN, as in Bertoldo et al. 2022. Its formation energy is in the "
     "simulation.\n\n```python\nfrom mat3ra.made.tools.helpers import create_vacancy\n\nhelp(create_vacancy)\n```"
 )
+CELLS_BY_PATH = {
+    "create_slab": [
+        {"cell_type": "markdown", "source": ""},
+        {"cell_type": "markdown", "source": "# Create a slab\n\nCreate a slab from a bulk material."},
+        {"cell_type": "code", "source": "from mat3ra.made.tools.helpers import create_slab\n\nhelp(create_slab)"},
+    ],
+    "specific_examples/Introduction": [
+        {
+            "cell_type": "markdown",
+            "source": "# Specific Examples\n\nStructures and simulations from publications.\n\n"
+            "| [Vacancy in h-BN](vacancy_boron_nitride.ipynb) |",
+        }
+    ],
+    "specific_examples/vacancy_boron_nitride": [
+        {
+            "cell_type": "markdown",
+            "source": "# Vacancy in boron nitride\n\nA vacancy in h-BN, as in Bertoldo et al. 2022. Its formation "
+            "energy is in the simulation.",
+        },
+        {"cell_type": "code", "source": "from mat3ra.made.tools.helpers import create_vacancy\n\nhelp(create_vacancy)"},
+    ],
+    "specific_examples/vacancy_boron_nitride_SIMULATION": [
+        {
+            "cell_type": "markdown",
+            "source": "# Formation energy of the defect\n\nComputes the energy of the vacancy in h-BN.",
+        },
+        {"cell_type": "code", "source": "from mat3ra.api_client import APIClient\n\nclient = APIClient.authenticate()"},
+    ],
+}
 READ_DOC_CASES = [
     {"path": "", "text": "examples/ (4 pages): "},
     {
@@ -46,22 +73,13 @@ SEARCH_CASES = [
 
 
 @pytest.fixture
-def examples(monkeypatch):
+def examples(monkeypatch, tmp_path):
     """
-    The library built from the four fixture notebooks.
+    The library built from the four notebooks of CELLS_BY_PATH.
     """
-    monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages(EXAMPLES_FOLDER))
-
-
-@pytest.fixture
-def generated_examples(monkeypatch, tmp_path):
-    """
-    The library built from a folder of a thousand generated notebooks.
-    """
-    (tmp_path / "examples" / "generated").mkdir(parents=True)
-    for index in range(1000):
-        cells = [{"cell_type": "markdown", "source": f"# Page {index:04d}\n\nGenerated page."}]
-        (tmp_path / "examples" / "generated" / f"page_{index:04d}.ipynb").write_text(json.dumps({"cells": cells}))
+    (tmp_path / "examples" / "specific_examples").mkdir(parents=True)
+    for path, cells in CELLS_BY_PATH.items():
+        (tmp_path / "examples" / f"{path}.ipynb").write_text(json.dumps({"cells": cells}))
     monkeypatch.setattr(library, "PAGE_BY_PATH", library.read_pages(tmp_path / "examples"))
 
 
@@ -93,14 +111,10 @@ def test_resource(examples):
     assert asyncio.run(resource.read()) == read_doc(VACANCY_PATH)
 
 
-def test_thousand_pages(generated_examples):
-    folder_rows = read_doc("examples/generated").splitlines()
-    search_rows = search_docs("generated").splitlines()
-
-    assert read_doc("") == "examples/ (1000 pages): "
-    assert (len(folder_rows), folder_rows[-1]) == (
-        FOLDER_ROW_LIMIT + 1,
-        "... 900 more rows: narrow them with search_docs.",
-    )
-    assert search_rows[-1] == f"... {1000 - SEARCH_ROW_LIMIT} more pages: add words to the query to narrow them."
-    assert search_docs("0999") == "examples/generated/page_0999: Page 0999 | # Page 0999"
+def test_row_limits(examples, monkeypatch):
+    monkeypatch.setattr(library, "FOLDER_ROW_LIMIT", 1)
+    monkeypatch.setattr(library, "SEARCH_ROW_LIMIT", 1)
+    assert read_doc("examples").splitlines()[1:] == ["... 1 more rows: narrow them with search_docs."]
+    assert search_docs("formation energy").splitlines()[1:] == [
+        "... 1 more pages: add words to the query to narrow them."
+    ]
