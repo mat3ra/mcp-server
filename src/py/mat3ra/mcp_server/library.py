@@ -4,7 +4,7 @@ from pathlib import Path
 from mcp.server.fastmcp.resources import TextResource
 
 from .server import app
-from .utils.pages import find_pages, get_folder_listing, read_pages
+from .utils.pages import find_pages, get_folder_listing, get_page_row, read_pages
 
 # The folders content.yml lists, each under its `served_as` name, copied here by scripts/build_content.sh.
 CONTENT_PATH = Path(__file__).parent / "content"
@@ -35,13 +35,13 @@ def get_source_line(content_path: Path) -> str:
 @app.tool()
 def search_examples(query: str) -> str:
     """
-    Searches the examples and docs this server carries for every word of query in title, text or code; returns path,
-    title and first paragraph, title matches first.
+    Searches the examples and docs this server carries for every word of query in path, title, text or code; returns
+    path, title and first paragraph, title matches first.
     """
     pages = find_pages(PAGE_BY_PATH, query)
-    rows = [f"{page['path']}: {page['title']} | {page['description']}" for page in pages[:SEARCH_ROW_LIMIT]]
+    rows = [get_page_row(page) for page in pages[:SEARCH_ROW_LIMIT]]
     if len(pages) > SEARCH_ROW_LIMIT:
-        rows.append(f"... {SEARCH_ROW_LIMIT} of {len(pages)} pages shown: add words to the query to narrow them.")
+        rows.append(f"... pages not shown: {len(pages) - SEARCH_ROW_LIMIT}; add words to the query to narrow them.")
     return "\n".join(rows)
 
 

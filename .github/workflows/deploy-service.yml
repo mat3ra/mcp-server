@@ -10,10 +10,9 @@ name: deploy-service
 # Credentials for the deploy come from Workload Identity Federation: GitHub's OIDC token is
 # exchanged for Google credentials, so no cloud key is stored in this repository.
 #
-# The live service is deployed only by hand: a manual run builds the branch it is given with the
-# content its content.yml lists. Each pull request is deployed to its
-# own service, mcp-server-pr-<number>; its address is in a comment on the pull request. One-time project setup, the repository variables read below,
-# and how to connect are in docs/hosted-service.md.
+# The live service is deployed only by hand: a manual run builds the given branch with the content its content.yml
+# lists. Each pull request is deployed to its own service, mcp-server-pr-<number>, named in a comment on it.
+# One-time project setup, the repository variables read below and how to connect: docs/hosted-service.md.
 
 on:
   workflow_dispatch:

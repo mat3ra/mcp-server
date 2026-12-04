@@ -1,5 +1,6 @@
 # The folders the server serves: each is copied from a public repository when the image is built,
 # and its pages are served under the name in `served_as`, e.g. mat3ra://made/specific_examples/...
+# A `path` is a folder or a single file.
 sources:
   - repository: mat3ra/api-examples
     branch: main

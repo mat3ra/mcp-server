@@ -18,7 +18,7 @@ CELLS_BY_NOTEBOOK_PATH = {
         },
         {"cell_type": "code", "source": "from mat3ra.made.tools.helpers import create_vacancy\n\nhelp(create_vacancy)"},
     ],
-    "made/specific_examples/vacancy_boron_nitride_SIMULATION.ipynb": [
+    "made/specific_examples/vacancy_boron_nitride_formation_energy.ipynb": [
         {
             "cell_type": "markdown",
             "source": "# Formation energy of the defect\n\n> The QPOD database, 2022.\n\nComputes the energy of the vacancy in h-BN.",
@@ -28,7 +28,7 @@ CELLS_BY_NOTEBOOK_PATH = {
 }
 TEXT_BY_FILE_PATH = {
     "espresso/README.md": "---\nrender_macros: true\n---\n# Quantum ESPRESSO tools\n\nScripts that prepare pw.x inputs.",
-    "espresso/examples/relax.py": "# Relaxes a structure with pw.x.\nprint('relax')\n",
+    "espresso/examples/relax.py": "# Moves the atoms to their lowest-energy positions with pw.x.\nprint('done')\n",
     "espresso/__init__.py": "",
     "sources.txt": "api-examples a6e0756418e562c32f22904cc3ad771d02c34626\n"
     "espresso-tools 0123456789abcdef0123456789abcdef01234567\n",

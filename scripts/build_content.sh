@@ -1,15 +1,14 @@
 #!/bin/bash
-# Copies each folder content.yml lists into the package's content folder under its `served_as` name, and writes
-# content/sources.txt: one line per repository, its name and the commit the folders were copied from. JupyterLite's
-# scripts/build.sh builds its content the same way. On a pull request (GITHUB_HEAD_REF set), a repository's branch
-# with the pull request's branch name is used when it exists. Files stored in Git LFS are copied as pointers: do
-# not list a folder of them in content.yml.
+# Copies each folder content.yml lists into the package's content folder under its served_as name and writes
+# content/sources.txt, one "<repository> <commit>" line each. On a pull request a repository's branch of the same
+# name is used when it exists. Git LFS files are copied as pointers.
 set -euo pipefail
 
 REPOSITORY_ROOT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONTENT_LIST_PATH="$REPOSITORY_ROOT_PATH/content.yml"
 CONTENT_PATH="$REPOSITORY_ROOT_PATH/src/py/mat3ra/mcp_server/content"
 CLONE_ROOT_PATH="$(mktemp -d)"
+trap 'rm -rf "$CLONE_ROOT_PATH"' EXIT
 
 rm -rf "$CONTENT_PATH" && mkdir -p "$CONTENT_PATH"
 source_count=$(yq '.sources | length' "$CONTENT_LIST_PATH")
@@ -26,6 +25,7 @@ for ((source_index = 0; source_index < source_count; source_index++)); do
   clone_path="$CLONE_ROOT_PATH/$repository_name"
   GIT_LFS_SKIP_SMUDGE=1 git clone --quiet --depth 1 --branch "$branch" "https://github.com/$repository" "$clone_path"
   while IFS=$'\t' read -r path served_as; do
+    [ ! -e "$CONTENT_PATH/$served_as" ] || { echo "content.yml: '$served_as' is served twice or inside another entry" >&2; exit 1; }
     mkdir -p "$(dirname "$CONTENT_PATH/$served_as")" && cp -rL "$clone_path/$path" "$CONTENT_PATH/$served_as"
   done < <(yq ".sources[$source_index].folders[] | .path + \"\t\" + .served_as" "$CONTENT_LIST_PATH")
   commit=$(git -C "$clone_path" rev-parse HEAD)
