@@ -12,8 +12,7 @@ name: deploy-service
 #
 # The live service is deployed only by hand: a manual run builds the branch it is given with the
 # api-examples notebooks of the branch or commit it is given. Each pull request is deployed to its
-# own service, mcp-server-pr-<number>, deleted when the pull request closes; its address is a
-# commit status on the pull request. One-time project setup, the repository variables read below,
+# own service, mcp-server-pr-<number>; its address is in a comment on the pull request. One-time project setup, the repository variables read below,
 # and how to connect are in docs/hosted-service.md.
 
 on:
@@ -31,7 +30,7 @@ on:
         type: string
         default: main
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened]
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('deploy-service-pr-{0}', github.event.pull_request.number) || 'deploy-service' }}
@@ -45,7 +44,6 @@ env:
 
 jobs:
   deploy:
-    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -319,9 +317,7 @@ jobs:
           | 🔍 Latest deploy log | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |
           | 😎 Deploy Preview | $ADDRESS |
           | 📖 How to connect | ${ADDRESS%/mcp}/llms.txt |
-          | 📚 Content | api-examples $EXAMPLES_SOURCE |
-
-          Deleted when the pull request closes."
+          | 📚 Content | api-examples $EXAMPLES_SOURCE |"
           comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST_NUMBER/comments" \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("mcp-server-pr-"))) | .id' | head -n 1)
           if [ -n "$comment_id" ]; then
@@ -355,29 +351,3 @@ jobs:
               "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" --input - >/dev/null
 
           echo "Recorded deployment $deployment_id -> $ADDRESS"
-
-  delete-preview:
-    if: github.event_name == 'pull_request' && github.event.action == 'closed'
-    runs-on: ubuntu-24.04
-    permissions:
-      id-token: write
-    steps:
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
-        with:
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
-
-      - name: Set up gcloud
-        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
-
-      - name: Delete the preview service
-        env:
-          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-          GCP_REGION: ${{ vars.GCP_REGION }}
-        run: |
-          existing_service=$(gcloud run services list --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
-            --filter "metadata.name=$SERVICE_NAME" --format "value(metadata.name)")
-          if [ -n "$existing_service" ]; then
-            gcloud run services delete "$SERVICE_NAME" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --quiet
-          fi

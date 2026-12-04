@@ -177,8 +177,7 @@ service, `mcp-server-pr-<N>`, again on every push, and gives the address in a co
 pull request, edited on each push; the live service and `mcp.mat3ra.com` are untouched. The preview serves the
 notebooks of the api-examples branch with the same name as the pull request's branch, when there
 is one, and api-examples `main` otherwise; re-run the workflow run to take that branch's newer
-commits. Closing the pull request deletes the service, so re-run a deploy only while its pull
-request is open: a re-run after the close brings the preview back with nothing to delete it.
+commits. As Netlify's previews, the service stays after the pull request closes.
 Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
 
 The workflow builds the image, deploys it, then asks the service four things without credentials:
