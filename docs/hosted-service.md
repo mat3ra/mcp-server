@@ -182,7 +182,7 @@ Connect as in section 1, with the preview's address in place of `https://mcp.mat
 
 The workflow builds the image, deploys it, then asks the service four things without credentials:
 that it answers at all, that it does not offer `login`, that the documentation page its address
-redirects to exists, and that it lists its pages as resources. The first catches a deployment
+redirects to exists, and that it lists its files as resources. The first catches a deployment
 that is still private. `gcloud` can finish a deploy with only a warning when an organisation policy
 that restricts IAM members to its own domain refuses the public grant; if that is the cause, replace
 `--allow-unauthenticated` in the workflow with `--no-invoker-iam-check`.

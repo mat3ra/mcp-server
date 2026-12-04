@@ -4,21 +4,21 @@ from pathlib import Path
 from mcp.server.fastmcp.resources import FileResource
 
 from .server import app
-from .utils.pages import MIME_TYPE_BY_SUFFIX, find_pages, get_folder_listing, read_pages
+from .utils.files import MIME_TYPE_BY_SUFFIX, find_files, get_folder_listing, read_files
 
 # The folders content.yml lists, each under its `served_as` name, copied here by scripts/build_content.sh.
 CONTENT_PATH = Path(__file__).parent / "content"
-# Written by scripts/build_content.sh: one line per repository the pages were copied from, "<name> <commit>".
+# Written by scripts/build_content.sh: one line per repository the files were copied from, "<name> <commit>".
 SOURCES_FILE_NAME = "sources.txt"
 SEARCH_ROW_LIMIT = 10
 FOLDER_ROW_LIMIT = 100
 
-TEXT_BY_PATH = read_pages(CONTENT_PATH)
+TEXT_BY_PATH = read_files(CONTENT_PATH)
 
 
 def get_source_line(content_path: Path) -> str:
     """
-    Returns each repository in content_path with the commit its pages were taken from, then the installed mat3ra-*
+    Returns each repository in content_path with the commit its files were taken from, then the installed mat3ra-*
     packages with their versions.
     """
     sources = (content_path / SOURCES_FILE_NAME).read_text().splitlines()
@@ -38,10 +38,10 @@ def search_examples(query: str) -> str:
     Searches the examples and docs this server carries for files whose path or text holds every word of query; returns
     their paths, those with more of the words in the path first.
     """
-    paths = find_pages(TEXT_BY_PATH, query)
+    paths = find_files(TEXT_BY_PATH, query)
     rows = paths[:SEARCH_ROW_LIMIT]
     if len(paths) > SEARCH_ROW_LIMIT:
-        rows.append(f"... pages not shown: {len(paths) - SEARCH_ROW_LIMIT}; add words to the query to narrow them.")
+        rows.append(f"... files not shown: {len(paths) - SEARCH_ROW_LIMIT}; add words to the query to narrow them.")
     return "\n".join(rows)
 
 
@@ -55,7 +55,7 @@ def read_doc(path: str = "") -> str:
     if path in TEXT_BY_PATH:
         return TEXT_BY_PATH[path]
     folder_path = path
-    while folder_path and not any(page_path.startswith(f"{folder_path}/") for page_path in TEXT_BY_PATH):
+    while folder_path and not any(file_path.startswith(f"{folder_path}/") for file_path in TEXT_BY_PATH):
         folder_path = folder_path.rpartition("/")[0]
     if folder_path != path:
         raise ValueError(
@@ -77,5 +77,5 @@ def create_resource(path: str) -> FileResource:
     )
 
 
-for page_path in TEXT_BY_PATH:
-    app.add_resource(create_resource(page_path))
+for file_path in TEXT_BY_PATH:
+    app.add_resource(create_resource(file_path))

@@ -40,5 +40,10 @@ for ((source_index = 0; source_index < source_count; source_index++)); do
   echo "$repository_name $commit" >> "$CONTENT_PATH/sources.txt"
   echo "$repository_name $branch at $commit"
 done
+find "$CONTENT_PATH" -name '*.ipynb' | while IFS= read -r notebook_path; do
+  [ ! -e "${notebook_path%.ipynb}.md" ] || { echo "content: ${notebook_path%.ipynb}.md is also a notebook's Markdown" >&2; exit 1; }
+done
 find "$CONTENT_PATH" -name '*.ipynb' -exec jupytext --quiet --to md --opt notebook_metadata_filter=-all {} +
+# Relative links to a notebook would otherwise name a file that is no longer served.
+find "$CONTENT_PATH" -name '*.md' -exec perl -pi -e 's/(\]\((?!https?:)[^)\s]*)\.ipynb\b/$1.md/g' {} +
 find "$CONTENT_PATH" -name '*.ipynb' -delete

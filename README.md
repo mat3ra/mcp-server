@@ -8,7 +8,7 @@ MCP server for the Mat3ra platform.
 pip install .
 ```
 
-The pages `search_examples` and `read_doc` serve are not kept in this repository: `content.yml` lists each repository,
+The files `search_examples` and `read_doc` serve are not kept in this repository: `content.yml` lists each repository,
 its branch and its folders, each with the name it is served as, and the deploy workflow copies them into the package,
 notebooks converted to Markdown, before it builds the image. For a local server with them, run this once, before
 `pip install .` (it needs git, mikefarah's yq v4, `brew install yq`, as Ubuntu's apt `yq` is a different tool, and

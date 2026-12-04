@@ -4,7 +4,7 @@ from pathlib import Path
 MIME_TYPE_BY_SUFFIX = {".md": "text/markdown", ".py": "text/x-python"}
 
 
-def read_pages(content_path: Path) -> dict[str, str]:
+def read_files(content_path: Path) -> dict[str, str]:
     """
     Returns the text of every non-blank file in content_path with a suffix of MIME_TYPE_BY_SUFFIX, by its path there.
     """
@@ -15,19 +15,21 @@ def read_pages(content_path: Path) -> dict[str, str]:
 
 def get_folder_listing(text_by_path: dict[str, str], path: str, row_limit: int) -> str:
     """
-    Returns the folder's sub-folders with their page count, then its files.
+    Returns the folder's sub-folders with their file count, then its files.
     """
     prefix = f"{path}/" if path else ""
-    relative_paths = [page_path[len(prefix) :] for page_path in text_by_path if page_path.startswith(prefix)]
-    page_count_by_subfolder = Counter(path.split("/")[0] for path in relative_paths if "/" in path)
-    rows = [f"{prefix}{name}/ (pages: {count})" for name, count in page_count_by_subfolder.items()]
+    relative_paths = [file_path[len(prefix) :] for file_path in text_by_path if file_path.startswith(prefix)]
+    file_count_by_subfolder = Counter(
+        relative_path.split("/")[0] for relative_path in relative_paths if "/" in relative_path
+    )
+    rows = [f"{prefix}{name}/ (files: {count})" for name, count in file_count_by_subfolder.items()]
     rows += [prefix + relative_path for relative_path in relative_paths if "/" not in relative_path]
     if len(rows) > row_limit:
         rows = rows[:row_limit] + [f"... rows not shown: {len(rows) - row_limit}; narrow them with search_examples."]
     return "\n".join(rows)
 
 
-def find_pages(text_by_path: dict[str, str], query: str) -> list[str]:
+def find_files(text_by_path: dict[str, str], query: str) -> list[str]:
     """
     Returns the paths of the files whose path or text holds every word of query, more of them in the path first.
     """

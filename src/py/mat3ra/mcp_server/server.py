@@ -24,7 +24,7 @@ CALL_TOOL_REQUEST = (
 app = FastMCP(
     "mat3ra",
     instructions=(
-        "Before writing code, find the example or doc page with search_examples and read it with read_doc. "
+        "Before writing code, find the example or doc file with search_examples and read it with read_doc. "
         f"To run a calculation: {credential_source.sign_in_instruction}; find or save the material with "
         "save_material; find the workflow name and application with get_workflows; create the job with create_job; "
         "show the user its settings and page link; submit it with submit_job; report its status with job_status; "
