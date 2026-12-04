@@ -37,7 +37,7 @@ TEXT_BY_FILE_PATH = {
     "espresso/README.md": "---\nrender_macros: true\n---\n# Quantum ESPRESSO tools\n\nScripts that prepare pw.x inputs.",
     "espresso/relax.py": "# Relaxes a structure with pw.x.\nprint('relax')\n",
     "espresso/__init__.py": "",
-    ".commits": "api-examples a6e0756418e562c32f22904cc3ad771d02c34626\n"
+    "sources.txt": "api-examples a6e0756418e562c32f22904cc3ad771d02c34626\n"
     "espresso-tools 0123456789abcdef0123456789abcdef01234567\n",
 }
 
@@ -45,9 +45,9 @@ TEXT_BY_FILE_PATH = {
 @pytest.fixture
 def content_path(tmp_path):
     """
-    A content folder of two repositories (api-examples in made, espresso-tools in espresso), as
+    A content folder of two repositories (api-examples served as made, espresso-tools served as espresso), as
     scripts/build_content.sh writes it: the notebooks of CELLS_BY_NOTEBOOK_PATH and the files of TEXT_BY_FILE_PATH,
-    the commits of both among them.
+    sources.txt among them.
     """
     text_by_file_path = {
         **{f"{path}.ipynb": json.dumps({"cells": cells}) for path, cells in CELLS_BY_NOTEBOOK_PATH.items()},

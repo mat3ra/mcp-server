@@ -1,6 +1,8 @@
-# What the server serves: each public repository's paths, each copied to its destination folder when the image is built.
+# The folders the server serves: each is copied from a public repository when the image is built,
+# and its pages are served under the name in `served_as`, e.g. mat3ra://made/specific_examples/...
 sources:
   - repository: mat3ra/api-examples
     branch: main
-    paths:
-      other/materials_designer: made
+    folders:
+      - path: other/materials_designer
+        served_as: made

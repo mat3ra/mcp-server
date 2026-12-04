@@ -7,8 +7,8 @@ from pathlib import Path, PurePosixPath
 from .notebook import get_python_block, read_notebook
 
 NOTEBOOK_SUFFIX = ".ipynb"
-# "<repository name> <commit>" for each repository the pages were taken from, one per line.
-COMMITS_FILE_NAME = ".commits"
+# Written by scripts/build_content.sh: one line per repository the pages were copied from, "<name> <commit>".
+SOURCES_FILE_NAME = "sources.txt"
 SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
 FRONT_MATTER_PATTERN = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
@@ -60,7 +60,7 @@ def get_source_line(content_path: Path) -> str:
     Returns each repository in content_path with the commit its pages were taken from, then the installed mat3ra-*
     packages with their versions.
     """
-    sources = (content_path / COMMITS_FILE_NAME).read_text().splitlines()
+    sources = (content_path / SOURCES_FILE_NAME).read_text().splitlines()
     packages = sorted(
         {
             f"{distribution.name} {distribution.version}"

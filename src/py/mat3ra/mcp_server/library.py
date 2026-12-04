@@ -12,7 +12,7 @@ from .utils.content import (
     read_pages,
 )
 
-# The paths content.yml lists, each in its destination folder, put here by scripts/build_content.sh.
+# The folders content.yml lists, each under its `served_as` name, copied here by scripts/build_content.sh.
 CONTENT_PATH = Path(__file__).parent / "content"
 SEARCH_ROW_LIMIT = 10
 FOLDER_ROW_LIMIT = 100

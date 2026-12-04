@@ -1,8 +1,9 @@
 #!/bin/bash
-# Copies each path content.yml lists into the package under its destination folder, and each repository's commit into
-# .commits, as JupyterLite's scripts/build.sh builds its content. A pull request (GITHUB_HEAD_REF) takes each
-# repository's branch of the same name when there is one. Files kept in Git LFS stay pointers, so a source never
-# lists a file stored in Git LFS: only text sources are read.
+# Copies each folder content.yml lists into the package's content folder under its `served_as` name, and writes
+# content/sources.txt: one line per repository, its name and the commit the folders were copied from. JupyterLite's
+# scripts/build.sh builds its content the same way. On a pull request (GITHUB_HEAD_REF set), a repository's branch
+# with the pull request's branch name is used when it exists. Files stored in Git LFS are copied as pointers, so
+# content.yml never lists a folder of them.
 set -euo pipefail
 
 REPOSITORY_ROOT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,11 +25,10 @@ for ((source_index = 0; source_index < source_count; source_index++)); do
   fi
   clone_path="$CLONE_ROOT_PATH/$repository_name"
   GIT_LFS_SKIP_SMUDGE=1 git clone --quiet --depth 1 --branch "$branch" "https://github.com/$repository" "$clone_path"
-  while IFS= read -r path; do
-    destination_path="$CONTENT_PATH/$(yq ".sources[$source_index].paths[\"$path\"]" "$CONTENT_LIST_PATH")"
-    mkdir -p "$(dirname "$destination_path")" && cp -rL "$clone_path/$path" "$destination_path"
-  done < <(yq ".sources[$source_index].paths | keys | .[]" "$CONTENT_LIST_PATH")
+  while IFS=$'\t' read -r path served_as; do
+    mkdir -p "$(dirname "$CONTENT_PATH/$served_as")" && cp -rL "$clone_path/$path" "$CONTENT_PATH/$served_as"
+  done < <(yq ".sources[$source_index].folders[] | .path + \"\t\" + .served_as" "$CONTENT_LIST_PATH")
   commit=$(git -C "$clone_path" rev-parse HEAD)
-  echo "$repository_name $commit" >> "$CONTENT_PATH/.commits"
+  echo "$repository_name $commit" >> "$CONTENT_PATH/sources.txt"
   echo "$repository_name $branch at $commit"
 done

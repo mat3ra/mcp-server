@@ -9,7 +9,7 @@ pip install .
 ```
 
 The pages `search_examples` and `read_doc` serve are not kept in this repository: `content.yml` lists each repository,
-its branch and its paths, each with its destination folder, and the deploy workflow copies them into the package
+its branch and its folders, each with the name it is served as, and the deploy workflow copies them into the package
 before it builds the image. For a local server with them, run this once, before `pip install .` (it needs git and
 mikefarah's yq v4, `brew install yq`; Ubuntu's apt `yq` is a different tool); the server then reads them from the
 package at every start, with no download:
