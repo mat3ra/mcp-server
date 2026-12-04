@@ -7,7 +7,7 @@ from mcp.server.fastmcp.resources import TextResource
 
 from .server import app
 
-EXAMPLES_FOLDER = Path("examples")
+EXAMPLES_FOLDER = Path("/app/examples")
 SIMULATION_SUFFIX = "_SIMULATION"
 INTRODUCTION_NAME = "Introduction"
 SEARCH_ROW_LIMIT = 10
@@ -25,17 +25,19 @@ def get_cell_text(cell: dict) -> str:
 def read_page(notebook_path: Path, folder: Path) -> dict:
     """
     Returns the notebook's path (folder name, then file path without suffix), title (first "# " line), first paragraph
-    of prose, and text.
+    of prose, and text, also casefolded for search. Blank cells are left out.
     """
-    cells = json.loads(notebook_path.read_text())["cells"]
+    cells = [cell for cell in json.loads(notebook_path.read_bytes())["cells"] if "".join(cell["source"]).strip()]
     markdown = "\n\n".join(get_cell_text(cell) for cell in cells if cell["cell_type"] == "markdown")
     lines = [line.strip() for line in markdown.splitlines()]
+    text = "\n\n".join(get_cell_text(cell) for cell in cells)
     paragraphs = groupby(lines, key=lambda line: bool(line) and not line.startswith(("#", "<", ">")))
     return {
         "path": f"{folder.name}/{notebook_path.relative_to(folder).with_suffix('').as_posix()}",
         "title": next((line[2:] for line in lines if line.startswith("# ")), notebook_path.stem),
         "description": next((" ".join(paragraph) for is_prose, paragraph in paragraphs if is_prose), ""),
-        "text": "\n\n".join(get_cell_text(cell) for cell in cells),
+        "text": text,
+        "casefolded_text": text.casefold(),
     }
 
 
@@ -95,9 +97,14 @@ def search_docs(query: str) -> str:
     of published structures and simulations, searchable by author or material) for every word of query in title, text
     or code; returns path, title and first paragraph, title matches first.
     """
-    words = query.casefold().split()
-    pages = [page for page in PAGE_BY_PATH.values() if all(word in page["text"].casefold() for word in words)]
-    pages.sort(key=lambda page: -sum(word in page["title"].casefold() for word in words))
+    words = set(query.casefold().split())
+    pages = [page for page in PAGE_BY_PATH.values() if all(word in page["casefolded_text"] for word in words)]
+    pages.sort(
+        key=lambda page: (
+            -sum(word in page["title"].casefold() for word in words),
+            page["path"].endswith(INTRODUCTION_NAME),
+        )
+    )
     rows = [f"{page['path']}: {page['title']} | {page['description']}" for page in pages[:SEARCH_ROW_LIMIT]]
     if len(pages) > SEARCH_ROW_LIMIT:
         rows.append(f"... {len(pages) - SEARCH_ROW_LIMIT} more pages: add words to the query to narrow them.")
@@ -127,7 +134,11 @@ def create_resource(path: str) -> TextResource:
     Returns the page as a Markdown resource at mat3ra://<path>, named by its title, with read_doc's text.
     """
     return TextResource(
-        uri=f"mat3ra://{path}", name=PAGE_BY_PATH[path]["title"], mime_type="text/markdown", text=get_page_text(path)
+        uri=f"mat3ra://{path}",
+        name=PAGE_BY_PATH[path]["title"],
+        description=PAGE_BY_PATH[path]["description"],
+        mime_type="text/markdown",
+        text=get_page_text(path),
     )
 
 

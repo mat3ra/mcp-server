@@ -36,7 +36,7 @@ COPY src/ ./src/
 RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
 
 # The notebooks the library tools serve, at a pinned commit; ADD takes a commit only as its full hash.
-ADD https://github.com/mat3ra/api-examples.git#a6e0756418e562c32f22904cc3ad771d02c34626:other/materials_designer examples/
+ADD https://github.com/mat3ra/api-examples.git#a6e0756418e562c32f22904cc3ad771d02c34626:other/materials_designer /app/examples/
 
 # Starts the server as the entrypoint does, up to the point of listening, and lists its tools.
 # Three failures would otherwise wait for the first request from outside: a dependency missing a
@@ -53,7 +53,8 @@ runpy.run_module('mat3ra.mcp_server');\
 tools = sorted(tool.name for tool in asyncio.run(app.list_tools()));\
 print('tools:', ', '.join(tools));\
 assert 'login' not in tools, 'this image offers the login shared by every caller';\
-assert {'save_material', 'create_job', 'submit_job', 'job_status', 'get_property'} <= set(tools), 'account tools are missing'"
+assert {'save_material', 'create_job', 'submit_job', 'job_status', 'get_property'} <= set(tools), 'account tools are missing';\
+assert asyncio.run(app.list_resources()), 'the library has no pages'"
 
 RUN useradd --create-home mat3ra
 USER mat3ra

@@ -35,7 +35,7 @@ CELLS_BY_PATH = {
     "specific_examples/vacancy_boron_nitride_SIMULATION": [
         {
             "cell_type": "markdown",
-            "source": "# Formation energy of the defect\n\nComputes the energy of the vacancy in h-BN.",
+            "source": "# Formation energy of the defect\n\n> The QPOD database, 2022.\n\nComputes the energy of the vacancy in h-BN.",
         },
         {"cell_type": "code", "source": "from mat3ra.api_client import APIClient\n\nclient = APIClient.authenticate()"},
     ],
@@ -50,7 +50,7 @@ READ_DOC_CASES = [
     {"path": f"{VACANCY_PATH}.ipynb", "text": f"Companion: {VACANCY_PATH}_SIMULATION (Formation energy of the defect)"},
     {"path": VACANCY_PATH, "text": f"Companion: {VACANCY_PATH}_SIMULATION (Formation energy of the defect)"},
     {"path": f"{VACANCY_PATH}_SIMULATION", "text": f"Companion: {VACANCY_PATH} (Vacancy in boron nitride)"},
-    {"path": "examples/create_slab", "text": "\n\n# Create a slab"},
+    {"path": "examples/create_slab", "text": "# Create a slab"},
 ]
 SEARCH_CASES = [
     {
