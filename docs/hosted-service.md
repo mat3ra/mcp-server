@@ -157,8 +157,9 @@ gh variable set GCP_SERVICE_DOMAIN --repo mat3ra/mcp-server --body mcp.mat3ra.co
 
 ## 4. Deploy
 
-The live service is deployed by hand; nothing replaces it on its own. Run the `deploy-service`
-workflow from the Actions tab, or:
+The service follows `main`: every push to `main`, a merged pull request among them, runs the
+`deploy-service` workflow and replaces what is running. To deploy again without a push, for newer
+content, run the workflow from the Actions tab, or:
 
 ```bash
 gh workflow run deploy-service.yml --repo mat3ra/mcp-server -f branch=main
