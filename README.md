@@ -10,11 +10,11 @@ pip install .
 
 The examples `search_examples` and `read_doc` serve are not kept in this repository: the deploy workflow copies
 `other/materials_designer` of api-examples into the package before it builds the image. For a local server with them,
-run the same commands once, before `pip install .`; the server then reads them from the package at every start, with
-no download (`main` can be any api-examples branch or commit):
+run these once, before `pip install .`; the server then reads them from the package at every start, with no download
+(`main` can be any api-examples branch):
 
 ```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --revision main https://github.com/mat3ra/api-examples /tmp/api-examples
+GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --branch main https://github.com/mat3ra/api-examples /tmp/api-examples
 cp -r /tmp/api-examples/other/materials_designer src/py/mat3ra/mcp_server/content
 git -C /tmp/api-examples rev-parse HEAD > src/py/mat3ra/mcp_server/content/api-examples-commit
 ```
