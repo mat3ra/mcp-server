@@ -10,9 +10,10 @@ name: deploy-service
 # Credentials for the deploy come from Workload Identity Federation: GitHub's OIDC token is
 # exchanged for Google credentials, so no cloud key is stored in this repository.
 #
-# The live service follows main, and a manual run deploys it again with the newest content its content.yml lists.
-# Each pull request is deployed to its own service, mcp-server-pr-<number>, named in a comment on it.
-# One-time project setup, the repository variables read below and how to connect: docs/hosted-service.md.
+# The service follows main: every push to main, a merged pull request among them, deploys it. A
+# manual run deploys any branch, to try a change on the live service before it is merged or to put
+# main back afterwards. One-time project setup, the repository variables read below, and how to
+# connect are in docs/hosted-service.md.
 
 on:
   workflow_dispatch:
@@ -27,17 +28,15 @@ on:
   push:
     branches:
       - main
-  pull_request:
-    types: [opened, synchronize, reopened]
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('deploy-service-pr-{0}', github.event.pull_request.number) || 'deploy-service' }}
+  group: deploy-service
   # A second run waits for the first: a deploy cancelled halfway leaves a pushed image and an
   # unchanged service, which reads as success from the registry and failure from the URL.
   cancel-in-progress: false
 
 env:
-  SERVICE_NAME: ${{ github.event_name == 'pull_request' && format('mcp-server-pr-{0}', github.event.pull_request.number) || 'mcp-server' }}
+  SERVICE_NAME: mcp-server
   IMAGE_NAME: mcp-server
 
 jobs:
@@ -50,8 +49,6 @@ jobs:
       # Records the live URL as a GitHub Deployment, so the running service is reachable from the
       # repository's Environments panel and from the commit that produced it.
       deployments: write
-      # Puts a preview's address in a comment on its pull request.
-      pull-requests: write
     env:
       # Repository variables (Settings → Secrets and variables → Actions → Variables), read once
       # here so the scripts below use plain shell variables.
@@ -83,9 +80,8 @@ jobs:
       - name: Checkout the branch to deploy
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
-          # A manual run deploys the branch it was given; a pull request deploys its own branch, not
-          # the merge GitHub prepares for it.
-          ref: ${{ inputs.branch || github.head_ref || github.ref }}
+          # A manual run deploys the branch it was given; a push deploys the branch pushed to.
+          ref: ${{ inputs.branch || github.ref }}
 
       - name: Name the commit being deployed
         # GITHUB_SHA and GITHUB_REF_NAME describe the branch the run was started from, which on a
@@ -95,7 +91,7 @@ jobs:
           MANUAL_BRANCH: ${{ inputs.branch }}
         run: |
           echo "DEPLOYED_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          echo "DEPLOYED_BRANCH=${MANUAL_BRANCH:-${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}}" >> "$GITHUB_ENV"
+          echo "DEPLOYED_BRANCH=${MANUAL_BRANCH:-$GITHUB_REF_NAME}" >> "$GITHUB_ENV"
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
@@ -122,8 +118,7 @@ jobs:
       - name: Put the content of content.yml into the package
         run: |
           pip install pyyaml jupytext gitpython
-          content_sources=$(python scripts/build_content.py)
-          echo "CONTENT_SOURCES=${content_sources//$'\n'/; }" >> "$GITHUB_ENV"
+          python scripts/build_content.py
 
       - name: Build and push the image
         id: image
@@ -132,9 +127,7 @@ jobs:
         # cache, and the image is small enough that the cache would save little.
         run: |
           image="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$GCP_ARTIFACT_REPOSITORY/$IMAGE_NAME"
-          tags=(--tag "$image:$DEPLOYED_SHA")
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then tags+=(--tag "$image:latest"); fi
-          docker build "${tags[@]}" .
+          docker build --tag "$image:$DEPLOYED_SHA" --tag "$image:latest" .
           docker push --all-tags "$image"
           echo "uri=$image:$DEPLOYED_SHA" >> "$GITHUB_OUTPUT"
 
@@ -231,7 +224,7 @@ jobs:
         # Runs only when GCP_SERVICE_DOMAIN is set. Prerequisite (once): the domain is verified
         # in Google Search Console with the deployer service account added as a verified owner —
         # Cloud Run refuses a mapping from a caller who cannot prove ownership of the domain.
-        if: vars.GCP_SERVICE_DOMAIN != '' && github.event_name != 'pull_request'
+        if: vars.GCP_SERVICE_DOMAIN != ''
         run: |
           if ! gcloud beta run domain-mappings describe \
               --domain "$GCP_SERVICE_DOMAIN" \
@@ -273,7 +266,7 @@ jobs:
           SERVICE_URL: ${{ steps.service.outputs.url }}
           IMAGE_URI: ${{ steps.image.outputs.uri }}
         run: |
-          if [ -n "$GCP_SERVICE_DOMAIN" ] && [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+          if [ -n "$GCP_SERVICE_DOMAIN" ]; then
             address="https://$GCP_SERVICE_DOMAIN/mcp"
           else
             address="$SERVICE_URL/mcp"
@@ -290,33 +283,7 @@ jobs:
             echo "- built from: \`$DEPLOYED_BRANCH\` at \`$DEPLOYED_SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Put the preview's address in a comment on the pull request
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ADDRESS: ${{ steps.report.outputs.address }}
-          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
-        # One comment per pull request, as Netlify posts on jupyterlite's, edited on every later push.
-        run: |
-          body="### ✅ Deploy Preview for $SERVICE_NAME ready!
-
-          | Name | Link |
-          | --- | --- |
-          | 🔨 Latest commit | [${DEPLOYED_SHA:0:7}]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$DEPLOYED_SHA) |
-          | 🔍 Latest deploy log | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |
-          | 😎 Deploy Preview | $ADDRESS |
-          | 📖 How to connect | ${ADDRESS%/mcp}/llms.txt |
-          | 📚 Content | $CONTENT_SOURCES |"
-          comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST_NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("mcp-server-pr-"))) | .id' | head -n 1)
-          if [ -n "$comment_id" ]; then
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --raw-field body="$body" >/dev/null
-          else
-            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST_NUMBER/comments" --raw-field body="$body" >/dev/null
-          fi
-
       - name: Record the deployment on GitHub
-        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           ADDRESS: ${{ steps.report.outputs.address }}

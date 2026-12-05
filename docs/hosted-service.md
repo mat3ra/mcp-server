@@ -173,14 +173,6 @@ deployed until the next deploy, so after trying another branch run the workflow 
 The branch to deploy is not the branch the run is started from ("Use workflow from", or `--ref`):
 that one only chooses which copy of the workflow file runs, and is `main` unless changed.
 
-To try a change before it is merged, open a pull request. The workflow deploys it to its own
-service, `mcp-server-pr-<N>`, again on every push, and gives the address in a comment on the
-pull request, edited on each push; the live service and `mcp.mat3ra.com` are untouched. The preview serves
-each repository of `content.yml` at its branch with the same name as the pull request's branch,
-when there is one, and at its listed branch otherwise; re-run the workflow run to take that branch's
-newer commits. As Netlify's previews, the service stays after the pull request closes.
-Connect as in section 1, with the preview's address in place of `https://mcp.mat3ra.com/mcp`.
-
 The workflow builds the image, deploys it, then asks the service four things without credentials:
 that it answers at all, that it does not offer `login`, that the documentation page its address
 redirects to exists, and that it lists its files as resources. The first catches a deployment
