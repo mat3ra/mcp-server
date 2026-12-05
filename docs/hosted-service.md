@@ -167,7 +167,7 @@ gh workflow run deploy-service.yml --repo mat3ra/mcp-server -f branch=main
 
 `branch` is the branch of this repository to build, `main` unless given; its `content.yml` names
 the repositories, branches and folders copied into the image. Each build also installs the newest
-releases of the Mat3ra packages. `read_doc` with `""` names the commit of each repository and the
+releases of the Mat3ra packages. `read_example` with `""` names the commit of each repository and the
 package versions the service runs. The service runs what was
 deployed until the next deploy, so after trying another branch run the workflow for `main` again.
 The branch to deploy is not the branch the run is started from ("Use workflow from", or `--ref`):
