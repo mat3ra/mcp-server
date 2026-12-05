@@ -10,8 +10,8 @@ pip install .
 
 The files `search_examples` and `read_example` serve are not kept in this repository: `content.yml` lists each
 repository, its branch and its folders, each with the name it is served as, and the deploy workflow copies them into the
-package, notebooks converted to Markdown, before it builds the image. For a local server with them, run this once (it
-needs git); the server then reads them from the package at every start, with no download:
+package, notebooks converted to Markdown, before it builds the image. For a local server with them, run this once, before
+`pip install .` (it needs git); the server then reads them from the package at every start, with no download:
 
 ```bash
 pip install pyyaml jupytext
