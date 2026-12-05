@@ -9,7 +9,7 @@ FOLDER_ROW_LIMIT = 100
 @app.tool()
 def search_examples(query: str) -> str:
     """
-    Searches the examples and docs this server carries for files whose path or text holds any word of query; returns
+    Searches the example files this server carries for those whose path or text holds any word of query; returns
     their paths, best match first, a word in the path counting more than one in the text.
     """
     paths = find_files(SEARCH_TABLE, query)
@@ -25,7 +25,7 @@ def search_examples(query: str) -> str:
 @app.tool()
 def read_example(path: str = "") -> str:
     """
-    Reads the examples and docs this server carries: a file returns its text, a folder lists its sub-folders and files;
+    Reads the example files this server carries: a file returns its text, a folder lists its sub-folders and files;
     "" lists the sources with their commits, then the top folders.
     """
     path = path.strip("/")
