@@ -19,7 +19,7 @@ REPOSITORY_ROOT_PATH = Path(__file__).resolve().parent.parent
 CONTENT_LIST_PATH = REPOSITORY_ROOT_PATH / "content.yml"
 CONTENT_PATH = REPOSITORY_ROOT_PATH / "src/py/mat3ra/mcp_server/content"
 SOURCES_FILE_NAME = "sources.txt"
-MARKDOWN_FORMAT = {"extension": ".md", "format_name": "markdown", "notebook_metadata_filter": "-all"}
+MARKDOWN_FORMAT = {"notebook_metadata_filter": "-all"}
 NOTEBOOK_LINK_PATTERN = re.compile(r"(\]\((?!https?:)[^)\s]*)\.ipynb\b")
 
 
