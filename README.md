@@ -14,7 +14,7 @@ package, notebooks converted to Markdown, before it builds the image. For a loca
 needs git); the server then reads them from the package at every start, with no download:
 
 ```bash
-pip install -e ".[build]"
+pip install pyyaml jupytext
 python scripts/build_content.py
 ```
 
