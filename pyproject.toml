@@ -20,6 +20,10 @@ dependencies = [
 tests = [
     "pytest",
 ]
+build = [
+    "pyyaml",
+    "jupytext",
+]
 
 [build-system]
 requires = [

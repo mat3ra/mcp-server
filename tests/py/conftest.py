@@ -21,7 +21,7 @@ TEXT_BY_FILE_PATH = {
 def content_path(tmp_path):
     """
     A content folder of two repositories (api-examples served as made, espresso-tools served as espresso) as
-    scripts/build_content.sh writes it, notebooks converted to Markdown: the files of TEXT_BY_FILE_PATH.
+    scripts/build_content.py writes it, notebooks converted to Markdown: the files of TEXT_BY_FILE_PATH.
     """
     for path, text in TEXT_BY_FILE_PATH.items():
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)

@@ -8,14 +8,14 @@ MCP server for the Mat3ra platform.
 pip install .
 ```
 
-The files `search_examples` and `read_example` serve are not kept in this repository: `content.yml` lists each repository,
-its branch and its folders, each with the name it is served as, and the deploy workflow copies them into the package,
-notebooks converted to Markdown, before it builds the image. For a local server with them, run this once, before
-`pip install .` (it needs git, mikefarah's yq v4, `brew install yq`, as Ubuntu's apt `yq` is a different tool, and
-jupytext, `pipx install jupytext`); the server then reads them from the package at every start, with no download:
+The files `search_examples` and `read_example` serve are not kept in this repository: `content.yml` lists each
+repository, its branch and its folders, each with the name it is served as, and the deploy workflow copies them into the
+package, notebooks converted to Markdown, before it builds the image. For a local server with them, run this once (it
+needs git); the server then reads them from the package at every start, with no download:
 
 ```bash
-scripts/build_content.sh
+pip install -e ".[build]"
+python scripts/build_content.py
 ```
 
 ## Run

@@ -113,11 +113,16 @@ jobs:
       - name: Configure docker for Artifact Registry
         run: gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
 
+      - name: Set up Python
+        # The runner's system Python refuses pip installs (PEP 668).
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.11"
+
       - name: Put the content of content.yml into the package
-        # pipx, not pip: the runner's system Python refuses pip installs (PEP 668).
         run: |
-          pipx install jupytext
-          content_sources=$(scripts/build_content.sh)
+          pip install pyyaml jupytext
+          content_sources=$(python scripts/build_content.py)
           echo "CONTENT_SOURCES=${content_sources//$'\n'/; }" >> "$GITHUB_ENV"
 
       - name: Build and push the image
