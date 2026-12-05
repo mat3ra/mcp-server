@@ -19,6 +19,8 @@ dependencies = [
 [project.optional-dependencies]
 tests = [
     "pytest",
+    "pyyaml",
+    "jupytext",
 ]
 
 [build-system]
@@ -40,6 +42,7 @@ where = ["src/py"]
 [tool.pytest.ini_options]
 pythonpath = [
     "src/py",
+    "scripts",
 ]
 testpaths = [
     "tests/py"
