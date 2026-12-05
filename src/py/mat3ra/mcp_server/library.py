@@ -4,7 +4,7 @@ from pathlib import Path
 from mcp.server.fastmcp.resources import FileResource
 
 from .server import app
-from .utils.files import MIME_TYPE_BY_SUFFIX, find_files, get_folder_listing, read_files
+from .utils.files import MIME_TYPE_BY_SUFFIX, create_search_table, find_files, get_folder_listing, read_files
 
 # The folders content.yml lists, each under its `served_as` name, copied here by scripts/build_content.sh.
 CONTENT_PATH = Path(__file__).parent / "content"
@@ -14,6 +14,7 @@ SEARCH_ROW_LIMIT = 10
 FOLDER_ROW_LIMIT = 100
 
 TEXT_BY_PATH = read_files(CONTENT_PATH)
+SEARCH_TABLE = create_search_table(TEXT_BY_PATH)
 
 
 def get_source_line(content_path: Path) -> str:
@@ -35,13 +36,16 @@ def get_source_line(content_path: Path) -> str:
 @app.tool()
 def search_examples(query: str) -> str:
     """
-    Searches the examples and docs this server carries for files whose path or text holds every word of query; returns
-    their paths, those with more of the words in the path first.
+    Searches the examples and docs this server carries for files whose path or text holds any word of query; returns
+    their paths, best match first, a word in the path counting more than one in the text.
     """
-    paths = find_files(TEXT_BY_PATH, query)
+    paths = find_files(SEARCH_TABLE, query)
     rows = paths[:SEARCH_ROW_LIMIT]
     if len(paths) > SEARCH_ROW_LIMIT:
-        rows.append(f"... files not shown: {len(paths) - SEARCH_ROW_LIMIT}; add words to the query to narrow them.")
+        rows.append(
+            f"... files not shown: {len(paths) - SEARCH_ROW_LIMIT}; they rank lower, and more specific words move the "
+            "wanted file up."
+        )
     return "\n".join(rows)
 
 

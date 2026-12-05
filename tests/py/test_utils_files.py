@@ -1,6 +1,6 @@
 import pytest
 
-from mat3ra.mcp_server.utils.files import find_files, get_folder_listing, read_files
+from mat3ra.mcp_server.utils.files import create_search_table, find_files, get_folder_listing, read_files
 
 VACANCY_PATH = "made/specific_examples/vacancy_boron_nitride.md"
 FORMATION_ENERGY_PATH = "made/specific_examples/vacancy_boron_nitride_formation_energy.md"
@@ -22,12 +22,14 @@ FOLDER_LISTING_CASES = [
     },
 ]
 SEARCH_CASES = [
-    {"query": "Bertoldo VACANCY", "paths": [VACANCY_PATH]},
-    {"query": "formation energy", "paths": [FORMATION_ENERGY_PATH, VACANCY_PATH]},
-    {"query": "h-BN", "paths": [VACANCY_PATH, FORMATION_ENERGY_PATH]},
+    {"query": "Bertoldo VACANCY", "paths": [VACANCY_PATH, FORMATION_ENERGY_PATH]},
+    {"query": "formation energy", "paths": [FORMATION_ENERGY_PATH, VACANCY_PATH, "espresso/examples/relax.py"]},
+    {"query": "h-BN", "paths": [FORMATION_ENERGY_PATH, VACANCY_PATH]},
     {"query": "pw.x", "paths": ["espresso/README.md", "espresso/examples/relax.py"]},
     {"query": "relax", "paths": ["espresso/examples/relax.py"]},
-    {"query": "vacancy slab", "paths": []},
+    {"query": "vacancy slab", "paths": ["made/create_slab.md", FORMATION_ENERGY_PATH, VACANCY_PATH]},
+    {"query": 'NOT "relax', "paths": ["espresso/examples/relax.py"]},
+    {"query": "", "paths": []},
 ]
 
 
@@ -48,4 +50,4 @@ def test_get_folder_listing(case, content_path):
 
 @pytest.mark.parametrize("case", SEARCH_CASES)
 def test_find_files(case, content_path):
-    assert find_files(read_files(content_path), case["query"]) == case["paths"]
+    assert find_files(create_search_table(read_files(content_path)), case["query"]) == case["paths"]

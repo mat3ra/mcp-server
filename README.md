@@ -74,7 +74,7 @@ Generating the token, deploying the server, and why it signs in this way are in 
 
 | Tool | Description |
 |---|---|
-| `search_examples(query)` | Returns the paths of the files of the sources in `content.yml` whose path or text contains every word of the query, e.g. `Bertoldo vacancy boron nitride`, those with more of the words in the path first. |
+| `search_examples(query)` | Returns the paths of the files of the sources in `content.yml` whose path or text contains any word of the query, e.g. `Bertoldo vacancy boron nitride`, best match first, a word in the path counting more than one in the text. |
 | `read_doc(path="")` | Returns a file's text, or a folder's sub-folders and files; `""` is the root. A file's path is its path in the package's content folder, e.g. `made/create_slab.md` (a notebook, converted to Markdown), and each file is also the resource `mat3ra://<path>`. The root names the commit of each repository in `content.yml` and the versions of the installed `mat3ra-*` packages. |
 | `login()` | Signs in with a device login; returns the account name, or a URL and code to confirm, then call again. |
 | `get_material(query)` | Returns the Standata material whose name, filename, id, formula or common name is the query, e.g. `nickel` or `GaAs`. |

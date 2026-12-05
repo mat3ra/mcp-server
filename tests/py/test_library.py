@@ -5,7 +5,7 @@ import pytest
 
 from mat3ra.mcp_server import library
 from mat3ra.mcp_server.library import create_resource, read_doc, search_examples
-from mat3ra.mcp_server.utils.files import read_files
+from mat3ra.mcp_server.utils.files import create_search_table, read_files
 
 FILE_PATH = "espresso/examples/relax.py"
 SOURCES_LINE_START = (
@@ -24,6 +24,7 @@ def library_on_content(content_path, monkeypatch):
     """
     monkeypatch.setattr(library, "CONTENT_PATH", content_path)
     monkeypatch.setattr(library, "TEXT_BY_PATH", read_files(content_path))
+    monkeypatch.setattr(library, "SEARCH_TABLE", create_search_table(library.TEXT_BY_PATH))
 
 
 def test_read_doc_root(library_on_content):
@@ -59,7 +60,7 @@ def test_search_examples(library_on_content, monkeypatch):
     monkeypatch.setattr(library, "SEARCH_ROW_LIMIT", 1)
     assert search_examples("pw.x").splitlines() == [
         "espresso/README.md",
-        "... files not shown: 1; add words to the query to narrow them.",
+        "... files not shown: 1; they rank lower, and more specific words move the wanted file up.",
     ]
 
 
