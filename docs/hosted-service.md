@@ -158,26 +158,33 @@ gh variable set GCP_SERVICE_DOMAIN --repo mat3ra/mcp-server --body mcp.mat3ra.co
 ## 4. Deploy
 
 The service follows `main`: every push to `main`, a merged pull request among them, runs the
-`deploy-service` workflow and replaces what is running. To deploy again without a push, for newer
-content, run the workflow from the Actions tab, or:
+`deploy-service` workflow and replaces what is running.
+
+To deploy without a push, run the workflow from the Actions tab, or:
 
 ```bash
-gh workflow run deploy-service.yml --repo mat3ra/mcp-server -f branch=main
+gh workflow run deploy-service.yml --repo mat3ra/mcp-server
 ```
 
-`branch` is the branch of this repository to build, `main` unless given; its `content.yml` names
-the repositories, branches and folders copied into the image. Each build also installs the newest
-releases of the Mat3ra packages. `read_examples` with `""` names the commit of each repository and the
-package versions the service runs. The service runs what was
-deployed until the next deploy, so after trying another branch run the workflow for `main` again.
-The branch to deploy is not the branch the run is started from ("Use workflow from", or `--ref`):
-that one only chooses which copy of the workflow file runs, and is `main` unless changed.
+That deploys `main` again. To put another branch on the live service, to try a change before it
+is merged, fill in **Branch to build and deploy** in the Actions tab, or:
 
-The workflow builds the image, deploys it, then asks the service four things without credentials:
-that it answers at all, that it does not offer `login`, that the documentation page its address
-redirects to exists, and that it lists its files as resources. The first catches a deployment
-that is still private. `gcloud` can finish a deploy with only a warning when an organisation policy
-that restricts IAM members to its own domain refuses the public grant; if that is the cause, replace
+```bash
+gh workflow run deploy-service.yml --repo mat3ra/mcp-server --field branch=BRANCH
+```
+
+The service then runs that branch until the next deploy, so run the workflow for `main` again when
+done. The branch to deploy is not the branch the run is started from ("Use workflow from", or
+`--ref`): that one only chooses which copy of the workflow file runs, and is `main` unless
+changed.
+
+The example files `search_examples` and `read_examples` serve come from the `mat3ra-notebooks` package. Each build
+installs its newest release; `read_examples` with `""` names the version the service runs.
+
+The workflow builds the image, deploys it, then asks the service three things without
+credentials: that it answers at all, that it does not offer `login`, and that the documentation
+page its address redirects to exists. The first catches a deployment that is still private. `gcloud` can finish a deploy with only a warning when an organisation policy that
+restricts IAM members to its own domain refuses the public grant; if that is the cause, replace
 `--allow-unauthenticated` in the workflow with `--no-invoker-iam-check`.
 
 The service scales to zero when idle. The first call after a quiet period waits for the container

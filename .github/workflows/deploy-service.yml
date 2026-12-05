@@ -109,17 +109,6 @@ jobs:
       - name: Configure docker for Artifact Registry
         run: gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
 
-      - name: Set up Python
-        # The runner's system Python refuses pip installs (PEP 668).
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
-        with:
-          python-version: "3.11"
-
-      - name: Put the content of content.yml into the package
-        run: |
-          pip install pyyaml jupytext gitpython
-          python scripts/build_content.py
-
       - name: Build and push the image
         id: image
         # No layer cache on purpose. The dependencies in pyproject.toml are unpinned, so a deploy
@@ -206,17 +195,6 @@ jobs:
           fi
           if echo "$tool_names" | grep --quiet --line-regexp login; then
             echo "::error::The deployed server offers the login tool, so every caller would share one login. MAT3RA_MCP_CREDENTIAL_SOURCE must be request_headers, as the Dockerfile sets it."
-            exit 1
-          fi
-
-          resource_count=$(curl --fail --silent --show-error "$service_url/mcp" \
-            --header "Content-Type: application/json" \
-            --header "Accept: application/json" \
-            --data '{"jsonrpc":"2.0","id":2,"method":"resources/list"}' \
-            | jq '.result.resources | length')
-          echo "Resources offered: $resource_count"
-          if [ "${resource_count:-0}" = 0 ]; then
-            echo "::error::$service_url/mcp lists no resources: the image was built without the content of content.yml"
             exit 1
           fi
 

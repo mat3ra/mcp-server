@@ -12,6 +12,7 @@ dependencies = [
     "mat3ra-api-client[tools]>=2026.12.3.post1",
     "mat3ra-ide",
     "mat3ra-made",
+    "mat3ra-notebooks",
     "mat3ra-standata",
     "mat3ra-wode",
 ]
@@ -19,9 +20,6 @@ dependencies = [
 [project.optional-dependencies]
 tests = [
     "pytest",
-    "pyyaml",
-    "jupytext",
-    "gitpython",
 ]
 
 [build-system]
@@ -38,12 +36,11 @@ git_describe_command = "git describe --tags --long"
 where = ["src/py"]
 
 [tool.setuptools.package-data]
-"mat3ra.mcp_server" = ["html/*.html", "html/*.txt", "content/**/*"]
+"mat3ra.mcp_server" = ["html/*.html", "html/*.txt"]
 
 [tool.pytest.ini_options]
 pythonpath = [
     "src/py",
-    "scripts",
 ]
 testpaths = [
     "tests/py"

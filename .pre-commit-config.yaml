@@ -6,9 +6,8 @@ repos:
       - id: black
       - id: isort
       - id: mypy
-        # The shared hook checks for Python 3.8 and has no PyYAML stubs; this package needs 3.10 and imports yaml.
+        # The shared hook checks for Python 3.8; this package needs 3.10.
         args: [--ignore-missing-imports, --scripts-are-modules, --python-version=3.10]
-        additional_dependencies: [mypy==1.4.1, types-requests, types-tabulate, types-PyYAML]
       - id: check-yaml
       - id: end-of-file-fixer
       - id: trailing-whitespace

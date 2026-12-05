@@ -1,48 +1,37 @@
 from importlib.metadata import version
 
+import mat3ra.notebooks as notebooks
 import pytest
+from conftest import TEXT_BY_PATH
 from mat3ra.mcp_server import library
 from mat3ra.mcp_server.library import read_examples, search_examples
-from mat3ra.mcp_server.utils.files import create_search_table, read_files
 
 FILE_PATH = "espresso/examples/relax.py"
-SOURCES_LINE_START = (
-    "api-examples a6e0756418e562c32f22904cc3ad771d02c34626; espresso-tools 0123456789abcdef0123456789abcdef01234567; "
-)
+FILES = [("made/create_slab.md", "Create a slab"), (FILE_PATH, "")]
+OVERFLOW_ROW = "... files not shown: 1; they rank lower, and more specific words move the wanted file up."
+SEARCH_CASES = [
+    {"row_limit": 2, "rows": ["made/create_slab.md — Create a slab", FILE_PATH]},
+    {"row_limit": 1, "rows": ["made/create_slab.md — Create a slab", OVERFLOW_ROW]},
+]
 
 
-@pytest.fixture
-def library_on_content(content_path, monkeypatch):
-    """
-    The library reading its files from content_path.
-    """
-    monkeypatch.setattr(library, "CONTENT_PATH", content_path)
-    monkeypatch.setattr(library, "TEXT_BY_PATH", read_files(content_path))
-    monkeypatch.setattr(library, "SEARCH_TABLE", create_search_table(library.TEXT_BY_PATH))
+def test_read_examples_root(notebooks_content):
+    assert f"mat3ra-notebooks {version('mat3ra-notebooks')}" in read_examples("").splitlines()[0]
 
 
-def test_read_examples_root(library_on_content):
-    source_line, *rows = read_examples("").splitlines()
-    assert source_line.startswith(SOURCES_LINE_START)
-    assert f"mat3ra-made {version('mat3ra-made')}" in source_line
-    assert rows == ["espresso/ (files: 2)", "made/ (files: 3)"]
+def test_read_examples_file(notebooks_content):
+    assert read_examples(f"/{FILE_PATH}") == TEXT_BY_PATH[FILE_PATH]
 
 
-def test_read_examples_root_without_content(tmp_path, monkeypatch):
-    monkeypatch.setattr(library, "CONTENT_PATH", tmp_path / "content")
-    monkeypatch.setattr(library, "TEXT_BY_PATH", read_files(library.CONTENT_PATH))
-    assert read_examples("") == ""
+def test_read_examples_folder(notebooks_content, monkeypatch):
+    monkeypatch.setattr(library, "FOLDER_ROW_LIMIT", 1)
+    assert read_examples("made").splitlines() == [
+        "made/specific_examples/ (files: 2)",
+        "... rows not shown: 1; narrow them with search_examples.",
+    ]
 
 
-def test_read_examples_file(library_on_content, content_path):
-    assert read_examples(f"/{FILE_PATH}") == (content_path / FILE_PATH).read_text()
-
-
-def test_read_examples_folder(library_on_content):
-    assert read_examples("espresso/examples") == FILE_PATH
-
-
-def test_read_examples_unknown_path(library_on_content):
+def test_read_examples_unknown_path(notebooks_content):
     with pytest.raises(ValueError) as error:
         read_examples("espresso/examples/missing.py")
     assert str(error.value) == (
@@ -50,9 +39,8 @@ def test_read_examples_unknown_path(library_on_content):
     )
 
 
-def test_search_examples(library_on_content, monkeypatch):
-    monkeypatch.setattr(library, "SEARCH_ROW_LIMIT", 1)
-    assert search_examples("pw.x").splitlines() == [
-        "espresso/README.md",
-        "... files not shown: 1; they rank lower, and more specific words move the wanted file up.",
-    ]
+@pytest.mark.parametrize("case", SEARCH_CASES)
+def test_search_examples(case, monkeypatch):
+    monkeypatch.setattr(notebooks, "find_files", lambda query: FILES)
+    monkeypatch.setattr(library, "SEARCH_ROW_LIMIT", case["row_limit"])
+    assert search_examples("slab").splitlines() == case["rows"]
