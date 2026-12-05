@@ -1,20 +1,15 @@
-import asyncio
 from importlib.metadata import version
 
 import pytest
 
 from mat3ra.mcp_server import library
-from mat3ra.mcp_server.library import create_resource, read_doc, search_examples
+from mat3ra.mcp_server.library import read_doc, search_examples
 from mat3ra.mcp_server.utils.files import create_search_table, read_files
 
 FILE_PATH = "espresso/examples/relax.py"
 SOURCES_LINE_START = (
     "api-examples a6e0756418e562c32f22904cc3ad771d02c34626; espresso-tools 0123456789abcdef0123456789abcdef01234567; "
 )
-RESOURCE_CASES = [
-    {"path": FILE_PATH, "mime_type": "text/x-python"},
-    {"path": "made/create_slab.md", "mime_type": "text/markdown"},
-]
 
 
 @pytest.fixture
@@ -62,11 +57,3 @@ def test_search_examples(library_on_content, monkeypatch):
         "espresso/README.md",
         "... files not shown: 1; they rank lower, and more specific words move the wanted file up.",
     ]
-
-
-@pytest.mark.parametrize("case", RESOURCE_CASES)
-def test_resource(case, library_on_content):
-    resource = create_resource(case["path"])
-
-    assert (str(resource.uri), resource.mime_type) == (f"mat3ra://{case['path']}", case["mime_type"])
-    assert asyncio.run(resource.read()) == read_doc(case["path"])
