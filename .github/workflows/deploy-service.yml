@@ -121,7 +121,7 @@ jobs:
 
       - name: Put the content of content.yml into the package
         run: |
-          pip install pyyaml jupytext
+          pip install pyyaml jupytext gitpython
           content_sources=$(python scripts/build_content.py)
           echo "CONTENT_SOURCES=${content_sources//$'\n'/; }" >> "$GITHUB_ENV"
 

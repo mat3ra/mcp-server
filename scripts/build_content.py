@@ -7,28 +7,20 @@ request a repository's branch of the same name is used when it exists. Git LFS f
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 import jupytext
 import yaml
+from git import Repo
+from git.cmd import Git
 
 REPOSITORY_ROOT_PATH = Path(__file__).resolve().parent.parent
 CONTENT_LIST_PATH = REPOSITORY_ROOT_PATH / "content.yml"
 CONTENT_PATH = REPOSITORY_ROOT_PATH / "src/py/mat3ra/mcp_server/content"
 MARKDOWN_FORMAT = {"notebook_metadata_filter": "-all"}
 NOTEBOOK_LINK_PATTERN = re.compile(r"(\]\((?!https?:)[^)\s]*)\.ipynb\b")
-os.environ["GIT_LFS_SKIP_SMUDGE"] = "1"
-
-
-def run_git(*arguments: str) -> str:
-    """
-    Runs git with the arguments, stopping the build if it fails; returns its output. git's own error stays on
-    stderr, in the build log.
-    """
-    return subprocess.run(["git", *arguments], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 
 
 def get_branch(repository_url: str, branch: str) -> str:
@@ -36,7 +28,7 @@ def get_branch(repository_url: str, branch: str) -> str:
     Returns the pull request's branch if the repository has a branch of that name, otherwise branch.
     """
     head_branch = os.environ.get("GITHUB_HEAD_REF", "")
-    if head_branch and run_git("ls-remote", repository_url, f"refs/heads/{head_branch}"):
+    if head_branch and Git().ls_remote(repository_url, f"refs/heads/{head_branch}"):
         return head_branch
     return branch
 
@@ -49,7 +41,7 @@ def copy_source(source: dict, clone_root_path: Path, served_as_names: list[str])
     repository_name = source["repository"].split("/")[-1]
     branch = get_branch(repository_url, source["branch"])
     clone_path = clone_root_path / repository_name
-    run_git("clone", "--quiet", "--depth", "1", "--branch", branch, repository_url, str(clone_path))
+    repository = Repo.clone_from(repository_url, clone_path, depth=1, branch=branch, env={"GIT_LFS_SKIP_SMUDGE": "1"})
     for folder in source["folders"]:
         served_as = folder["served_as"].rstrip("/")
         if any(os.path.commonpath([served_as, name]) in (served_as, name) for name in served_as_names):
@@ -61,7 +53,7 @@ def copy_source(source: dict, clone_root_path: Path, served_as_names: list[str])
             shutil.copytree(clone_path / folder["path"], CONTENT_PATH / served_as)
         else:
             shutil.copy(clone_path / folder["path"], CONTENT_PATH / served_as)
-    commit = run_git("-C", str(clone_path), "rev-parse", "HEAD")
+    commit = repository.head.commit.hexsha
     with (CONTENT_PATH / "sources.txt").open("a") as sources_file:
         sources_file.write(f"{repository_name} {commit}\n")
     print(f"{repository_name} {branch} at {commit}")

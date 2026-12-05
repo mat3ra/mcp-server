@@ -21,7 +21,7 @@ NOTEBOOK_LINK_CASES = [
 
 @pytest.mark.parametrize("case", OVERLAP_CASES)
 def test_copy_source_overlap(case, tmp_path, monkeypatch):
-    monkeypatch.setattr(build_content, "run_git", lambda *arguments: "")
+    monkeypatch.setattr(build_content.Repo, "clone_from", lambda *arguments, **keywords: None)
     monkeypatch.delenv("GITHUB_HEAD_REF", raising=False)
     source = {**SOURCE, "folders": [{"path": "other/materials_designer", "served_as": case["served_as"]}]}
 
