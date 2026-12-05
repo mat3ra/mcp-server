@@ -18,7 +18,6 @@ import yaml
 REPOSITORY_ROOT_PATH = Path(__file__).resolve().parent.parent
 CONTENT_LIST_PATH = REPOSITORY_ROOT_PATH / "content.yml"
 CONTENT_PATH = REPOSITORY_ROOT_PATH / "src/py/mat3ra/mcp_server/content"
-SOURCES_FILE_NAME = "sources.txt"
 MARKDOWN_FORMAT = {"notebook_metadata_filter": "-all"}
 NOTEBOOK_LINK_PATTERN = re.compile(r"(\]\((?!https?:)[^)\s]*)\.ipynb\b")
 
@@ -38,15 +37,6 @@ def get_branch(repository_url: str, branch: str) -> str:
     if head_branch and run_git("ls-remote", repository_url, f"refs/heads/{head_branch}"):
         return head_branch
     return branch
-
-
-def check_overlap(served_as: str, earlier_served_as_names: list[str]) -> None:
-    """
-    Stops the build if served_as is one of the earlier names, or a folder inside one of them, or holds one of them.
-    """
-    for earlier_served_as in earlier_served_as_names:
-        if f"{served_as}/".startswith(f"{earlier_served_as}/") or f"{earlier_served_as}/".startswith(f"{served_as}/"):
-            sys.exit(f"content.yml: '{served_as}' is served twice or overlaps another entry")
 
 
 def copy_path(source_path: Path, target_path: Path) -> None:
@@ -71,11 +61,13 @@ def copy_source(source: dict, clone_root_path: Path, served_as_names: list[str])
     os.environ["GIT_LFS_SKIP_SMUDGE"] = "1"
     run_git("clone", "--quiet", "--depth", "1", "--branch", branch, repository_url, str(clone_path))
     for folder in source["folders"]:
-        check_overlap(folder["served_as"], served_as_names)
-        served_as_names.append(folder["served_as"])
-        copy_path(clone_path / folder["path"], CONTENT_PATH / folder["served_as"])
+        served_as = folder["served_as"]
+        if any(os.path.commonpath([served_as, name]) in (served_as, name) for name in served_as_names):
+            sys.exit(f"content.yml: '{served_as}' is served twice or overlaps another entry")
+        served_as_names.append(served_as)
+        copy_path(clone_path / folder["path"], CONTENT_PATH / served_as)
     commit = run_git("-C", str(clone_path), "rev-parse", "HEAD")
-    with (CONTENT_PATH / SOURCES_FILE_NAME).open("a") as sources_file:
+    with (CONTENT_PATH / "sources.txt").open("a") as sources_file:
         sources_file.write(f"{repository_name} {commit}\n")
     print(f"{repository_name} {branch} at {commit}")
 
