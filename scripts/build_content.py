@@ -25,7 +25,8 @@ os.environ["GIT_LFS_SKIP_SMUDGE"] = "1"
 
 def run_git(*arguments: str) -> str:
     """
-    Runs git with the arguments, stopping the build if it fails; returns its output. git's own error stays on stderr, in the build log.
+    Runs git with the arguments, stopping the build if it fails; returns its output. git's own error stays on
+    stderr, in the build log.
     """
     return subprocess.run(["git", *arguments], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 
