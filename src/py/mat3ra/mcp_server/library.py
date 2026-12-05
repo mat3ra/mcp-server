@@ -23,7 +23,7 @@ def search_examples(query: str) -> str:
 
 
 @app.tool()
-def read_example(path: str = "") -> str:
+def read_examples(path: str = "") -> str:
     """
     Reads the example files this server carries: a file returns its text, a folder lists its sub-folders and files;
     "" lists the sources with their commits, then the top folders.

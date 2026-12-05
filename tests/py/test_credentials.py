@@ -108,7 +108,7 @@ TOOLS_OF_EVERY_SOURCE = {
     "job_status",
     "get_property",
     "search_examples",
-    "read_example",
+    "read_examples",
 }
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy

@@ -2,7 +2,7 @@ from importlib.metadata import version
 
 import pytest
 from mat3ra.mcp_server import library
-from mat3ra.mcp_server.library import read_example, search_examples
+from mat3ra.mcp_server.library import read_examples, search_examples
 from mat3ra.mcp_server.utils.files import create_search_table, read_files
 
 FILE_PATH = "espresso/examples/relax.py"
@@ -21,30 +21,30 @@ def library_on_content(content_path, monkeypatch):
     monkeypatch.setattr(library, "SEARCH_TABLE", create_search_table(library.TEXT_BY_PATH))
 
 
-def test_read_example_root(library_on_content):
-    source_line, *rows = read_example("").splitlines()
+def test_read_examples_root(library_on_content):
+    source_line, *rows = read_examples("").splitlines()
     assert source_line.startswith(SOURCES_LINE_START)
     assert f"mat3ra-made {version('mat3ra-made')}" in source_line
     assert rows == ["espresso/ (files: 2)", "made/ (files: 3)"]
 
 
-def test_read_example_root_without_content(tmp_path, monkeypatch):
+def test_read_examples_root_without_content(tmp_path, monkeypatch):
     monkeypatch.setattr(library, "CONTENT_PATH", tmp_path / "content")
     monkeypatch.setattr(library, "TEXT_BY_PATH", read_files(library.CONTENT_PATH))
-    assert read_example("") == ""
+    assert read_examples("") == ""
 
 
-def test_read_example_file(library_on_content, content_path):
-    assert read_example(f"/{FILE_PATH}") == (content_path / FILE_PATH).read_text()
+def test_read_examples_file(library_on_content, content_path):
+    assert read_examples(f"/{FILE_PATH}") == (content_path / FILE_PATH).read_text()
 
 
-def test_read_example_folder(library_on_content):
-    assert read_example("espresso/examples") == FILE_PATH
+def test_read_examples_folder(library_on_content):
+    assert read_examples("espresso/examples") == FILE_PATH
 
 
-def test_read_example_unknown_path(library_on_content):
+def test_read_examples_unknown_path(library_on_content):
     with pytest.raises(ValueError) as error:
-        read_example("espresso/examples/missing.py")
+        read_examples("espresso/examples/missing.py")
     assert str(error.value) == (
         f"'espresso/examples/missing.py' is not in the library. 'espresso/examples' holds:\n{FILE_PATH}"
     )
