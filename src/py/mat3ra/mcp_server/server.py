@@ -25,6 +25,8 @@ app = FastMCP(
     "mat3ra",
     instructions=(
         "Before writing code, find the example file with search_examples and read it with read_examples. "
+        "To run example code, install it on Python 3.10 or 3.11, the versions its pinned pymatgen and numpy have "
+        'wheels for: pip install "mat3ra-made[tools]" mat3ra-standata mat3ra-api-client. '
         f"To run a calculation: {credential_source.sign_in_instruction}; find or save the material with "
         "save_material; find the workflow name and application with get_workflows; create the job with create_job; "
         "show the user its settings and page link; submit it with submit_job; report its status with job_status; "
