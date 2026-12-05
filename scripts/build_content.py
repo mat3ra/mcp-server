@@ -51,7 +51,7 @@ def copy_source(source: dict, clone_root_path: Path, served_as_names: list[str])
     clone_path = clone_root_path / repository_name
     run_git("clone", "--quiet", "--depth", "1", "--branch", branch, repository_url, str(clone_path))
     for folder in source["folders"]:
-        served_as = folder["served_as"]
+        served_as = folder["served_as"].rstrip("/")
         if any(os.path.commonpath([served_as, name]) in (served_as, name) for name in served_as_names):
             sys.exit(f"content.yml: '{served_as}' is served twice or overlaps another entry")
         served_as_names.append(served_as)
@@ -78,7 +78,8 @@ def convert_notebooks(content_path: Path) -> None:
         jupytext.write(jupytext.read(notebook_path), notebook_path.with_suffix(".md"), fmt=MARKDOWN_FORMAT)
         notebook_path.unlink()
     for markdown_path in content_path.rglob("*.md"):
-        markdown_path.write_text(NOTEBOOK_LINK_PATTERN.sub(r"\1.md", markdown_path.read_text()))
+        markdown_text = markdown_path.read_text(encoding="utf-8")
+        markdown_path.write_text(NOTEBOOK_LINK_PATTERN.sub(r"\1.md", markdown_text), encoding="utf-8")
 
 
 def build_content() -> None:

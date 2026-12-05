@@ -12,7 +12,10 @@ OVERLAP_CASES = [
 NOTEBOOK_LINK_CASES = [
     {"text": "[slab](create_slab.ipynb)", "markdown": "[slab](create_slab.md)"},
     {"text": "[slab](../made/create_slab.ipynb#top)", "markdown": "[slab](../made/create_slab.md#top)"},
-    {"text": "[slab](https://example.com/create_slab.ipynb)", "markdown": "[slab](https://example.com/create_slab.ipynb)"},
+    {
+        "text": "[slab](https://example.com/create_slab.ipynb)",
+        "markdown": "[slab](https://example.com/create_slab.ipynb)",
+    },
 ]
 
 
