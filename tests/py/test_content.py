@@ -1,7 +1,6 @@
 import asyncio
 
 import pytest
-
 from mat3ra.mcp_server import content
 from mat3ra.mcp_server.content import create_resource
 

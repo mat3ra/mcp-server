@@ -1,5 +1,4 @@
 import pytest
-
 from mat3ra.mcp_server.material import get_material, save_material
 
 GALLIUM_ARSENIDE_NAME = "GaAs, Gallium Arsenide, FCC (F-43m) 3D (Bulk), mp-2534"

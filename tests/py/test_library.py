@@ -1,7 +1,6 @@
 from importlib.metadata import version
 
 import pytest
-
 from mat3ra.mcp_server import library
 from mat3ra.mcp_server.library import read_example, search_examples
 from mat3ra.mcp_server.utils.files import create_search_table, read_files

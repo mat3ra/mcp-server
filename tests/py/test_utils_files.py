@@ -1,5 +1,4 @@
 import pytest
-
 from mat3ra.mcp_server.utils.files import create_search_table, find_files, get_folder_listing, read_files
 
 VACANCY_PATH = "made/specific_examples/vacancy_boron_nitride.md"

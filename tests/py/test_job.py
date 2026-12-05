@@ -4,9 +4,8 @@ import mat3ra.api_client.tools.job
 import pytest
 from mat3ra.ide.compute import Compute, QueueName
 from mat3ra.jode import Job
-from mat3ra.standata.materials import Materials
-
 from mat3ra.mcp_server.job import create_job, get_property, job_status, submit_job
+from mat3ra.standata.materials import Materials
 
 CLUSTER = {"hostname": "cluster-001.mat3ra.com", "queues": [{"name": "OF", "maxPPN": 8, "maxNodes": 1}]}
 JOB = Job(

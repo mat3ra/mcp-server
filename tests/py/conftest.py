@@ -4,7 +4,8 @@ import pytest
 from mat3ra.api_client import APIClient
 
 TEXT_BY_FILE_PATH = {
-    "made/create_slab.md": "# Create a slab\n\nCreate a slab from a bulk material.\n\n```python\nhelp(create_slab)\n```\n",
+    "made/create_slab.md": "# Create a slab\n\nCreate a slab from a bulk material.\n\n"
+    "```python\nhelp(create_slab)\n```\n",
     "made/specific_examples/vacancy_boron_nitride.md": "# Vacancy in boron nitride\n\nA vacancy in h-BN, as in "
     "Bertoldo et al. 2022. Its formation energy is in the simulation.\n\n```python\nhelp(create_vacancy)\n```\n",
     "made/specific_examples/vacancy_boron_nitride_formation_energy.md": "# Formation energy of the defect\n\n"
