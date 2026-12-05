@@ -7,3 +7,5 @@ sources:
     folders:
       - path: other/materials_designer
         served_as: made
+      - path: examples/material
+        served_as: platform/material
