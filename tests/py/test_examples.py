@@ -3,8 +3,8 @@ from importlib.metadata import version
 import mat3ra.notebooks as notebooks
 import pytest
 from conftest import TEXT_BY_PATH
-from mat3ra.mcp_server import library
-from mat3ra.mcp_server.library import read_examples, search_examples
+from mat3ra.mcp_server import examples, utils
+from mat3ra.mcp_server.examples import read_examples, search_examples
 
 FILE_PATH = "espresso/examples/relax.py"
 FILES = [("made/create_slab.md", "Create a slab"), (FILE_PATH, "")]
@@ -24,7 +24,7 @@ def test_read_examples_file(notebooks_content):
 
 
 def test_read_examples_folder(notebooks_content, monkeypatch):
-    monkeypatch.setattr(library, "FOLDER_ROW_LIMIT", 1)
+    monkeypatch.setattr(utils, "FOLDER_ROW_LIMIT", 1)
     assert read_examples("made").splitlines() == [
         "made/specific_examples/ (files: 2)",
         "... rows not shown: 1; narrow them with search_examples.",
@@ -42,5 +42,5 @@ def test_read_examples_unknown_path(notebooks_content):
 @pytest.mark.parametrize("case", SEARCH_CASES)
 def test_search_examples(case, monkeypatch):
     monkeypatch.setattr(notebooks, "find_files", lambda query: FILES)
-    monkeypatch.setattr(library, "SEARCH_ROW_LIMIT", case["row_limit"])
+    monkeypatch.setattr(examples, "SEARCH_ROW_LIMIT", case["row_limit"])
     assert search_examples("slab").splitlines() == case["rows"]
