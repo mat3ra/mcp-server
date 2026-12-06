@@ -8,6 +8,9 @@ MCP server for the Mat3ra platform.
 pip install .
 ```
 
+The example files `search_examples` and `read_examples` serve come from the `mat3ra-notebooks` package, installed
+with the server.
+
 ## Run
 
 ```bash
@@ -64,6 +67,8 @@ Generating the token, deploying the server, and why it signs in this way are in 
 
 | Tool | Description |
 |---|---|
+| `search_examples(query)` | Returns the paths and titles of the example files of `mat3ra-notebooks` whose path or text contains any word of the query, e.g. `Bertoldo vacancy boron nitride`, best match first, a word in the path counting more than one in the text. |
+| `read_examples(path="")` | Returns a file's text, or a folder's sub-folders and files; `""` is the root. A file's path is its path in `mat3ra-notebooks`, e.g. `made/create_slab.md` (a notebook, converted to Markdown), and each file is also the resource `mat3ra://<path>`. The root names the versions of the installed `mat3ra-*` packages, `mat3ra-notebooks` among them. |
 | `login()` | Signs in with a device login; returns the account name, or a URL and code to confirm, then call again. |
 | `get_material(query)` | Returns the Standata material whose name, filename, id, formula or common name is the query, e.g. `nickel` or `GaAs`. |
 | `save_material(query)` | Saves the Standata material `get_material(query)` returns to the signed-in account, reusing an identical material; returns the `material_id` `create_job` takes, its name and page URL. |

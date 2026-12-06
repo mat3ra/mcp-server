@@ -179,6 +179,9 @@ done. The branch to deploy is not the branch the run is started from ("Use workf
 `--ref`): that one only chooses which copy of the workflow file runs, and is `main` unless
 changed.
 
+The example files `search_examples` and `read_examples` serve come from the `mat3ra-notebooks` package. Each build
+installs its newest release; `read_examples` with `""` names the version the service runs.
+
 The workflow builds the image, deploys it, then asks the service three things without
 credentials: that it answers at all, that it does not offer `login`, and that the documentation
 page its address redirects to exists. The first catches a deployment that is still private. `gcloud` can finish a deploy with only a warning when an organisation policy that

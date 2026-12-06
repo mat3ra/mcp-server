@@ -1,5 +1,4 @@
 import pytest
-
 from mat3ra.mcp_server.workflow import get_workflow, get_workflows
 
 ESPRESSO_TOTAL_ENERGY = {"name": "Total Energy", "application": "espresso"}

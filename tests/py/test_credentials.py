@@ -10,17 +10,16 @@ import requests
 from mat3ra.api_client.endpoints import BaseEndpoint
 from mat3ra.ide.compute import Compute, QueueName
 from mat3ra.jode import Job
-from mat3ra.standata.materials import Materials
-from mcp.server.fastmcp import FastMCP
-from mcp.server.lowlevel.server import request_ctx
-from mcp.shared.context import RequestContext
-from starlette.testclient import TestClient
-
 from mat3ra.mcp_server import job, material
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
 from mat3ra.mcp_server.credentials.utils import ACCOUNT_ID_HEADER, AUTH_TOKEN_HEADER, AUTHORIZATION_HEADER
+from mat3ra.standata.materials import Materials
+from mcp.server.fastmcp import FastMCP
+from mcp.server.lowlevel.server import request_ctx
+from mcp.shared.context import RequestContext
+from starlette.testclient import TestClient
 
 SERVER_URL = "http://localhost:8000"
 JOB_STATUS_CALL = {"name": "job_status", "arguments": {"job_id": "job-id"}}
@@ -58,7 +57,7 @@ PLATFORM_DATA_BY_REQUEST = {
         compute=Compute(queue=QueueName.D).to_dict(),
     ).to_dict(),
 }
-BEARER_CALLERS = [
+BEARER_CALLERS: list[dict] = [
     {"headers": {AUTHORIZATION_HEADER: "Bearer access-token-of-alice"}, "account_id": "alice-account-id"},
     {"headers": {AUTHORIZATION_HEADER: "Bearer access-token-of-bob"}, "account_id": "bob-account-id"},
 ]
@@ -108,6 +107,8 @@ TOOLS_OF_EVERY_SOURCE = {
     "submit_job",
     "job_status",
     "get_property",
+    "search_examples",
+    "read_examples",
 }
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy

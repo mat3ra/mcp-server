@@ -1,6 +1,6 @@
 import sys
 
-from . import job, material  # noqa: F401
+from . import examples, job, material, resources  # noqa: F401
 from .credentials import credential_source
 from .server import app
 

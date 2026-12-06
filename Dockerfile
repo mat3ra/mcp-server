@@ -39,7 +39,8 @@ COPY src/ ./src/
 # is given one here. Its dependencies are the latest releases on PyPI at build time.
 RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
 
-# Starts the server as the entrypoint does, up to the point of listening, and lists its tools.
+# Starts the server as the entrypoint does, up to the point of listening, and lists its tools and
+# resources.
 # Three failures would otherwise wait for the first request from outside: a dependency missing a
 # module the tools import, an image that offers the shared login, and a page the server serves
 # that never reached the installed package. The server reads html/index.html when it is imported,
@@ -54,7 +55,8 @@ runpy.run_module('mat3ra.mcp_server');\
 tools = sorted(tool.name for tool in asyncio.run(app.list_tools()));\
 print('tools:', ', '.join(tools));\
 assert 'login' not in tools, 'this image offers the login shared by every caller';\
-assert {'save_material', 'create_job', 'submit_job', 'job_status', 'get_property'} <= set(tools), 'account tools are missing'"
+assert {'save_material', 'create_job', 'submit_job', 'job_status', 'get_property'} <= set(tools), 'account tools are missing';\
+assert asyncio.run(app.list_resources()), 'the image has no example files from mat3ra-notebooks'"
 
 RUN useradd --create-home mat3ra
 USER mat3ra

@@ -3,7 +3,6 @@ import sys
 from unittest.mock import MagicMock
 
 import pytest
-
 from mat3ra.mcp_server.server import app
 
 MAIN_CASES = [{"arguments": [], "transport": "stdio"}, {"arguments": ["http"], "transport": "streamable-http"}]

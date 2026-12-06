@@ -5,11 +5,10 @@ from urllib.parse import unquote
 from xml.etree import ElementTree
 
 import pytest
-from starlette.testclient import TestClient
-
-from mat3ra.mcp_server.material import get_material
 from mat3ra.mcp_server import server
+from mat3ra.mcp_server.material import get_material
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
+from starlette.testclient import TestClient
 
 SERVER_URL = "http://localhost:8000"
 DOCUMENTATION_URL = "https://docs.example.com/mcp-server/"
@@ -49,8 +48,8 @@ def test_describe_as_text(http_client):
     assert response.headers["content-type"].startswith("text/plain")
     assert f"MCP address: {SERVER_URL}/mcp" in lines
     assert (
-        f"curl -s {SERVER_URL}/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{CALL_TOOL_REQUEST}'"
-        in lines
+        f"curl -s {SERVER_URL}/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' "
+        f"-d '{CALL_TOOL_REQUEST}'" in lines
     )
     assert lines[-1] == app.instructions
     assert "$" not in response.text
