@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 from conftest import TEXT_BY_PATH
-from mat3ra.mcp_server.content import create_resource
+from mat3ra.mcp_server.utils import create_resource
 
 RESOURCE_CASES = [
     {"path": "espresso/examples/relax.py", "mime_type": "text/x-python", "title": None},
