@@ -3,7 +3,12 @@ name = "mat3ra-mcp-server"
 dynamic = ["version"]
 description = "MCP server for the Mat3ra platform."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE.md"]
 requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+]
 authors = [
     { name = "Mat3ra.com", email = "info@mat3ra.com" }
 ]
@@ -24,7 +29,7 @@ tests = [
 
 [build-system]
 requires = [
-    "setuptools>=42",
+    "setuptools>=77",
     "setuptools-scm[toml]>=3.4"
 ]
 build-backend = "setuptools.build_meta"

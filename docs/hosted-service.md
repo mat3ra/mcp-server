@@ -92,12 +92,12 @@ the service.
 
 ## 3. One-time project setup (admins)
 
-The workflow deploys to an existing Google Cloud project. The commands below reuse the project of
-the review agent (`mat3ra-agents`): its Artifact Registry repository and its GitHub identity pool.
-`gcloud auth login` first.
+The workflow deploys to an existing Google Cloud project that already has an Artifact Registry
+repository and a GitHub identity pool. `gcloud auth login` first, and set `PROJECT_ID` to that
+project's id.
 
 ```bash
-PROJECT_ID=mat3ra-agents
+PROJECT_ID=PROJECT_ID
 REGION=us-central1
 PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format="value(projectNumber)")
 DEPLOYER="mcp-server-deployer@$PROJECT_ID.iam.gserviceaccount.com"
@@ -106,7 +106,8 @@ RUNTIME="mcp-server-runtime@$PROJECT_ID.iam.gserviceaccount.com"
 
 **Let this repository use the identity pool.** The provider's condition names the repositories
 allowed to exchange a GitHub token for Google credentials. Read it before changing it, and keep
-every repository it already names:
+every repository it already names: `CURRENT_CONDITION` below is the condition the first command
+prints.
 
 ```bash
 gcloud iam workload-identity-pools providers describe github-actions \
@@ -115,7 +116,7 @@ gcloud iam workload-identity-pools providers describe github-actions \
 
 gcloud iam workload-identity-pools providers update-oidc github-actions \
     --project="$PROJECT_ID" --location=global --workload-identity-pool=github \
-    --attribute-condition="assertion.repository=='mat3ra/agent-code-review-tb' || assertion.repository=='mat3ra/mcp-server'"
+    --attribute-condition="CURRENT_CONDITION || assertion.repository=='mat3ra/mcp-server'"
 ```
 
 **Two service accounts.** The deployer can change the service. The runtime identity can do
