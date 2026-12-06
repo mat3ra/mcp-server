@@ -94,7 +94,7 @@ the service.
 
 The workflow deploys to an existing Google Cloud project that already has an Artifact Registry
 repository and a GitHub identity pool. `gcloud auth login` first, and set `PROJECT_ID` to that
-project's id; the repository keeps it as a secret, below.
+project's id.
 
 ```bash
 PROJECT_ID=PROJECT_ID
@@ -139,12 +139,11 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOYER" --project="$PROJE
     --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/mat3ra/mcp-server"
 ```
 
-**Repository settings** the workflow reads (Settings → Secrets and variables → Actions). It fails
-in seconds naming any that is missing. The project id is a secret, so that GitHub masks it in the
-run logs, which are public; the rest are variables.
+**Repository variables** the workflow reads (Settings → Secrets and variables → Actions →
+Variables). It fails in seconds naming any that is missing.
 
 ```bash
-gh secret set GCP_PROJECT_ID --repo mat3ra/mcp-server --body "$PROJECT_ID"
+gh variable set GCP_PROJECT_ID --repo mat3ra/mcp-server --body "$PROJECT_ID"
 gh variable set GCP_REGION --repo mat3ra/mcp-server --body "$REGION"
 gh variable set GCP_ARTIFACT_REPOSITORY --repo mat3ra/mcp-server --body agents
 gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --repo mat3ra/mcp-server \
@@ -236,7 +235,7 @@ stays pending.
 | A tool answers `Error 401` with `Authorization: Bearer` | The access token expired; sign in again |
 | A tool answers `Error 401: You must be logged in to do this` | The token was deleted, or the account id is not the one the token belongs to |
 | The first call after a while is slow | Cold start with `--min-instances 0` |
-| Workflow: "Repository setting … is not set" | Section 3 |
+| Workflow: "Repository variable … is not set" | Section 3 |
 | Workflow: `PERMISSION_DENIED` on the token exchange | The provider's condition does not name this repository, or `GCP_WORKLOAD_IDENTITY_PROVIDER` is not the full resource name |
 | Workflow: `iam.serviceaccounts.actAs` | The deployer lacks `roles/iam.serviceAccountUser` on the runtime service account |
 | Workflow: the image build fails listing tools | The latest release of a dependency no longer provides a module the tools import |

@@ -12,7 +12,7 @@ name: deploy-service
 #
 # The service follows main: every push to main, a merged pull request among them, deploys it. A
 # manual run deploys any branch, to try a change on the live service before it is merged or to put
-# main back afterwards. One-time project setup, the repository settings read below, and how to
+# main back afterwards. One-time project setup, the repository variables read below, and how to
 # connect are in docs/hosted-service.md.
 
 on:
@@ -50,14 +50,9 @@ jobs:
       # repository's Environments panel and from the commit that produced it.
       deployments: write
     env:
-      # Repository settings (Settings → Secrets and variables → Actions), read once here so the
-      # scripts below use plain shell variables.
-      #
-      # The project id is a secret, not a variable: the run logs of a public repository are public,
-      # and GitHub masks a secret's value wherever it appears in them, including inside the service
-      # account emails and image paths below that contain it.
-      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-      # Variables.
+      # Repository variables (Settings → Secrets and variables → Actions → Variables), read once
+      # here so the scripts below use plain shell variables.
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       GCP_REGION: ${{ vars.GCP_REGION }}
       GCP_ARTIFACT_REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
@@ -76,7 +71,7 @@ jobs:
               GCP_WORKLOAD_IDENTITY_PROVIDER GCP_DEPLOY_SERVICE_ACCOUNT \
               GCP_RUNTIME_SERVICE_ACCOUNT; do
             if [ -z "${!variable_name}" ]; then
-              echo "::error::Repository setting $variable_name is not set — see docs/hosted-service.md"
+              echo "::error::Repository variable $variable_name is not set — see docs/hosted-service.md"
               missing=1
             fi
           done
