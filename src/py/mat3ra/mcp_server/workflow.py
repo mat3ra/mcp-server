@@ -20,13 +20,13 @@ def get_workflow(name: str, application_name: str = "") -> dict:
         workflow for workflow in workflows.get_as_list() if canonicalize(workflow["name"]) == canonicalize(name)
     ] or workflows.get_by_name(name)
     if len(matches) != 1:
-        candidates = get_workflows(name, application_name) or get_workflows("", application_name)
+        candidates = list_standata_workflows(name, application_name) or list_standata_workflows("", application_name)
         raise ValueError(f"'{name}' matches {len(matches)} Standata workflows. Candidates: {candidates}")
     return matches[0]
 
 
 @app.tool()
-def get_workflows(query: str = "", application_name: str = "") -> list[dict]:
+def list_standata_workflows(query: str = "", application_name: str = "") -> list[dict]:
     """
     Returns name and application of the Standata workflows whose filename contains query, of application_name if set.
     """

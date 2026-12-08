@@ -1,5 +1,5 @@
 import pytest
-from mat3ra.mcp_server.workflow import get_workflow, get_workflows
+from mat3ra.mcp_server.workflow import get_workflow, list_standata_workflows
 
 ESPRESSO_TOTAL_ENERGY = {"name": "Total Energy", "application": "espresso"}
 GET_WORKFLOW_CASES = [
@@ -31,5 +31,5 @@ def test_get_workflow_ambiguous(case):
     assert case["candidate"] in str(error.value)
 
 
-def test_get_workflows():
-    assert get_workflows("total_energy", "espresso") == [ESPRESSO_TOTAL_ENERGY]
+def test_list_standata_workflows():
+    assert list_standata_workflows("total_energy", "espresso") == [ESPRESSO_TOTAL_ENERGY]

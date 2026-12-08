@@ -4,7 +4,7 @@ import mat3ra.api_client.tools.job
 import pytest
 from mat3ra.ide.compute import Compute, QueueName
 from mat3ra.jode import Job
-from mat3ra.mcp_server.job import create_job, get_property, job_status, submit_job
+from mat3ra.mcp_server.job import create_job, get_job_property, get_job_status, submit_job
 from mat3ra.standata.materials import Materials
 
 CLUSTER = {"hostname": "cluster-001.mat3ra.com", "queues": [{"name": "OF", "maxPPN": 8, "maxNodes": 1}]}
@@ -52,7 +52,7 @@ def test_create_job(case, client, monkeypatch):
     compute = arguments["compute"].to_dict()
     assert arguments["workflow"].name == case["workflow"]
     assert [material.id for material in arguments["materials"]] == case["material_ids"]
-    assert (arguments["project_id"], arguments["owner_id"], arguments["prefix"]) == ("project-id", "account-id", "Job")
+    assert (arguments["project_id"], arguments["owner_id"], arguments["name"]) == ("project-id", "account-id", "Job")
     assert (compute["cluster"]["fqdn"], compute["queue"], compute["ppn"]) == (CLUSTER["hostname"], "OF", 4)
     assert result == {
         "job_id": "job-id",
@@ -79,13 +79,13 @@ def test_submit_job(client):
 
 
 @pytest.mark.parametrize("case", JOB_STATUS_CASES)
-def test_job_status(case, client):
+def test_get_job_status(case, client):
     client.jobs.get.return_value = {"status": "error", "compute": case["compute"]}
-    assert job_status("job-id") == {"status": "error", "errors": case["errors"]}
+    assert get_job_status("job-id") == {"status": "error", "errors": case["errors"]}
 
 
-def test_get_property(client):
+def test_get_job_property(client):
     stored_data = [{"name": "total_energy", "value": -215.6, "units": "eV"}]
     client.properties.get_for_job.return_value = stored_data
-    assert get_property("job-id", "total_energy") == stored_data
+    assert get_job_property("job-id", "total_energy") == stored_data
     client.properties.get_for_job.assert_called_once_with("job-id", "total_energy")

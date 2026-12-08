@@ -1,5 +1,5 @@
 import mat3ra.api_client.tools.job
-from mat3ra.api_client.constants import _build_base_url
+from mat3ra.api_client.constants import build_base_url
 from mat3ra.ide.compute import Compute, QueueName
 from mat3ra.made.material import Material
 from mat3ra.wode.workflows import Workflow
@@ -31,14 +31,14 @@ def create_job(
         workflow=Workflow.create(get_workflow(workflow_name, application_name)),
         project_id=client.projects.list({"isDefault": True, "owner._id": owner_id})[0]["_id"],
         owner_id=owner_id,
-        prefix=job_name,
+        name=job_name,
         compute=Compute(cluster=cluster, queue=queue_name, ppn=processors_per_node),
     )
     job_path = f"/{job.owner['slug']}/projects/{job.project.slug}/jobs/{job.id}"
     return {
         "job_id": job.id,
         "name": job.name,
-        "page_url": _build_base_url(client.host, client.port, client.secure, job_path),
+        "page_url": build_base_url(client.host, client.port, client.secure, job_path),
     }
 
 
@@ -51,7 +51,7 @@ def submit_job(job_id: str) -> None:
 
 
 @app.tool()
-def job_status(job_id: str) -> dict:
+def get_job_status(job_id: str) -> dict:
     """
     Returns the job's status and compute errors.
     """
@@ -60,7 +60,7 @@ def job_status(job_id: str) -> dict:
 
 
 @app.tool()
-def get_property(job_id: str, property_name: str) -> list[dict]:
+def get_job_property(job_id: str, property_name: str) -> list[dict]:
     """
     Returns the job's stored data for the property (e.g. "total_energy": value and units), one entry per unit.
     """

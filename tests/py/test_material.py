@@ -1,5 +1,5 @@
 import pytest
-from mat3ra.mcp_server.material import get_material, save_material
+from mat3ra.mcp_server.material import get_standata_material, save_material
 
 GALLIUM_ARSENIDE_NAME = "GaAs, Gallium Arsenide, FCC (F-43m) 3D (Bulk), mp-2534"
 NICKEL_NAME = "Ni, Nickel, FCC (Fm-3m) 3D (Bulk), mp-23"
@@ -13,20 +13,20 @@ GET_MATERIAL_CASES = [
     {"query": "silicon", "name": SILICON_NAME},
 ]
 SAVED_GALLIUM_ARSENIDE = {
-    **get_material(GALLIUM_ARSENIDE_NAME),
+    **get_standata_material(GALLIUM_ARSENIDE_NAME),
     "_id": "material-id",
     "owner": {"slug": "account-slug"},
 }
 
 
 @pytest.mark.parametrize("case", GET_MATERIAL_CASES)
-def test_get_material(case):
-    assert get_material(case["query"])["name"] == case["name"]
+def test_get_standata_material(case):
+    assert get_standata_material(case["query"])["name"] == case["name"]
 
 
-def test_get_material_ambiguous():
+def test_get_standata_material_ambiguous():
     with pytest.raises(ValueError, match="TiN, Titanium Nitride"):
-        get_material("TiN")
+        get_standata_material("TiN")
 
 
 def test_save_material(client):

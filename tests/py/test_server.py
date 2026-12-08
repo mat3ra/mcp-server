@@ -6,7 +6,7 @@ from xml.etree import ElementTree
 
 import pytest
 from mat3ra.mcp_server import server
-from mat3ra.mcp_server.material import get_material
+from mat3ra.mcp_server.material import get_standata_material
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
 from starlette.testclient import TestClient
 
@@ -72,4 +72,4 @@ def test_call_tool(http_client):
     )
 
     assert response.headers["content-type"] == "application/json"
-    assert json.loads(response.json()["result"]["content"][0]["text"]) == get_material("nickel")
+    assert json.loads(response.json()["result"]["content"][0]["text"]) == get_standata_material("nickel")

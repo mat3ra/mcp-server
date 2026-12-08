@@ -18,7 +18,8 @@ INDEX_PAGE_TEMPLATE = Template((HTML_DIRECTORY / "index.html").read_text())
 DESCRIPTION_TEMPLATE = Template((HTML_DIRECTORY / "llms.txt").read_text())
 LIST_TOOLS_REQUEST = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 CALL_TOOL_REQUEST = (
-    '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_material","arguments":{"query":"nickel"}}}'
+    '{"jsonrpc":"2.0","id":2,"method":"tools/call",'
+    '"params":{"name":"get_standata_material","arguments":{"query":"nickel"}}}'
 )
 
 app = FastMCP(
@@ -27,9 +28,10 @@ app = FastMCP(
         "Before writing code, find the example file with search_examples and read it with read_examples. "
         'To run example code, use Python 3.10 or 3.11 and pip install "mat3ra-notebooks-utils[all]". '
         f"To run a calculation: {credential_source.sign_in_instruction}; find or save the material with "
-        "save_material; find the workflow name and application with get_workflows; create the job with create_job; "
-        "show the user its settings and page link; submit it with submit_job; report its status with job_status; "
-        "once it is finished, read the result with get_property."
+        "save_material; find the workflow name and application with list_standata_workflows; "
+        "create the job with create_job; show the user its settings and page link; "
+        "submit it with submit_job; report its status with get_job_status; "
+        "once it is finished, read the result with get_job_property."
     ),
     host=os.environ.get("FASTMCP_HOST", "127.0.0.1"),
     port=int(os.environ.get("FASTMCP_PORT", 8000)),

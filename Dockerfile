@@ -55,7 +55,7 @@ runpy.run_module('mat3ra.mcp_server');\
 tools = sorted(tool.name for tool in asyncio.run(app.list_tools()));\
 print('tools:', ', '.join(tools));\
 assert 'login' not in tools, 'this image offers the login shared by every caller';\
-assert {'save_material', 'create_job', 'submit_job', 'job_status', 'get_property'} <= set(tools), 'account tools are missing';\
+assert {'save_material', 'create_job', 'submit_job', 'get_job_status', 'get_job_property'} <= set(tools), 'account tools are missing';\
 assert asyncio.run(app.list_resources()), 'the image has no example files from mat3ra-notebooks'"
 
 RUN useradd --create-home mat3ra

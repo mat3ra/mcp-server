@@ -22,7 +22,7 @@ from mcp.shared.context import RequestContext
 from starlette.testclient import TestClient
 
 SERVER_URL = "http://localhost:8000"
-JOB_STATUS_CALL = {"name": "job_status", "arguments": {"job_id": "job-id"}}
+JOB_STATUS_CALL = {"name": "get_job_status", "arguments": {"job_id": "job-id"}}
 SAVE_MATERIAL_CALL = {"name": "save_material", "arguments": {"query": "nickel"}}
 ACCOUNT_TOOL_CALLS = [
     SAVE_MATERIAL_CALL,
@@ -37,7 +37,7 @@ ACCOUNT_TOOL_CALLS = [
     },
     {"name": "submit_job", "arguments": {"job_id": "job-id"}},
     JOB_STATUS_CALL,
-    {"name": "get_property", "arguments": {"job_id": "job-id", "property_name": "total_energy"}},
+    {"name": "get_job_property", "arguments": {"job_id": "job-id", "property_name": "total_energy"}},
 ]
 PLATFORM_DATA_BY_REQUEST = {
     ("GET", "jobs/job-id"): {"status": "finished", "compute": {}},
@@ -100,13 +100,13 @@ CREDENTIAL_SOURCE_CASES = [
     {"name": "request_headers", "class": RequestHeaderCredentialSource, "sign_in_tools": set()},
 ]
 TOOLS_OF_EVERY_SOURCE = {
-    "get_material",
+    "get_standata_material",
     "save_material",
-    "get_workflows",
+    "list_standata_workflows",
     "create_job",
     "submit_job",
-    "job_status",
-    "get_property",
+    "get_job_status",
+    "get_job_property",
     "search_examples",
     "read_examples",
 }
@@ -126,7 +126,7 @@ def hosted_http_client():
     HTTP client of a server that offers the account tools the way the hosted server does: stateless, one POST per call.
     """
     hosted_app = FastMCP("mat3ra", stateless_http=True, json_response=True)
-    for tool in (material.save_material, job.create_job, job.submit_job, job.job_status, job.get_property):
+    for tool in (material.save_material, job.create_job, job.submit_job, job.get_job_status, job.get_job_property):
         hosted_app.add_tool(tool)
     with TestClient(hosted_app.streamable_http_app(), base_url=SERVER_URL) as http_client:
         yield http_client

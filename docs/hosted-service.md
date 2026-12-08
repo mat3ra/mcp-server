@@ -44,14 +44,14 @@ Or in `.mcp.json`, reading the values from the environment so the file can be co
 }
 ```
 
-`get_material` and `get_workflows` read public Standata and work without the headers. Every other
+`get_standata_material` and `list_standata_workflows` read public Standata and work without the headers. Every other
 tool answers with an error naming the two headers when they are missing, and with the platform's
 own `401` when they are wrong.
 
 Without an MCP client, each tool call is one POST, as for the local server:
 
 ```bash
-curl -s https://mcp.mat3ra.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -H "X-Account-Id: $MAT3RA_ACCOUNT_ID" -H "X-Auth-Token: $MAT3RA_AUTH_TOKEN" -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"job_status","arguments":{"job_id":"JOB_ID"}}}'
+curl -s https://mcp.mat3ra.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -H "X-Account-Id: $MAT3RA_ACCOUNT_ID" -H "X-Auth-Token: $MAT3RA_AUTH_TOKEN" -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_job_status","arguments":{"job_id":"JOB_ID"}}}'
 ```
 
 ### Or with a signed-in access token
