@@ -26,6 +26,8 @@ app = FastMCP(
     instructions=(
         "Before writing code, find the example file with search_examples and read it with read_examples. "
         'To run example code, use Python 3.10 or 3.11 and pip install "mat3ra-notebooks-utils[all]". '
+        "Before choosing a material or workflow, or changing job settings, read with read_examples "
+        "api/system/find_materials_and_workflows.md and api/job/set_job_settings.md. "
         f"To run a calculation: {credential_source.sign_in_instruction}; copy the material and the workflow into the "
         "account with bank_materials_copy and bank_workflows_copy; create the job with jobs_create_by_ids and the "
         "compute of jobs_build_compute_config; show the user its settings; submit it with jobs_submit; report its "
