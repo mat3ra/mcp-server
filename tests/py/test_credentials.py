@@ -7,7 +7,7 @@ from unittest.mock import create_autospec
 
 import pytest
 from mat3ra.api_client.endpoints import BaseEndpoint
-from mat3ra.api_client.mcp import OPERATIONS, get_tools
+from mat3ra.api_client.mcp import get_tools
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
@@ -77,10 +77,7 @@ CREDENTIAL_SOURCE_CASES = [
     {"name": "environment", "class": EnvironmentCredentialSource, "sign_in_tools": {"login"}},
     {"name": "request_headers", "class": RequestHeaderCredentialSource, "sign_in_tools": set()},
 ]
-TOOLS_OF_EVERY_SOURCE = {f"{endpoint}_{method.__name__}" for endpoint, method in OPERATIONS} | {
-    "search_examples",
-    "read_examples",
-}
+TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in get_tools(None)} | {"search_examples", "read_examples"}
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy
 from mat3ra.mcp_server.server import app
