@@ -48,7 +48,8 @@ RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
 # read from the source tree, and only shows in a build like this one, which has no git metadata
 # to list the package's files from.
 RUN python -c "\
-import asyncio, runpy;\
+import asyncio, re, runpy;\
+import mat3ra.notebooks;\
 from mat3ra.api_client.mcp import get_tools;\
 from mat3ra.mcp_server.server import app;\
 app.run = lambda transport: None;\
@@ -57,7 +58,8 @@ tools = sorted(tool.name for tool in asyncio.run(app.list_tools()));\
 print('tools:', ', '.join(tools));\
 assert 'login' not in tools, 'this image offers the login shared by every caller';\
 assert {tool.__name__ for tool in get_tools(None)} <= set(tools), 'account tools are missing';\
-assert asyncio.run(app.list_resources()), 'the image has no example files from mat3ra-notebooks'"
+assert asyncio.run(app.list_resources()), 'the image has no example files from mat3ra-notebooks';\
+assert set(re.findall(r'api/[\\w/.-]+\\.md', app.instructions)) <= set(mat3ra.notebooks.TEXT_BY_PATH), 'the instructions name example files that mat3ra-notebooks does not have'"
 
 RUN useradd --create-home mat3ra
 USER mat3ra

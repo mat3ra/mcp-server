@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 from string import Template
 
+from mat3ra.api_client import APIClient
+from mat3ra.api_client.constants import _build_base_url
 from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -21,6 +23,11 @@ CALL_TOOL_REQUEST = (
     '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_examples","arguments":{"query":"silicon"}}}'
 )
 
+ENVIRONMENT = APIClient.env()
+JOB_PAGE_URL = _build_base_url(
+    ENVIRONMENT.host, ENVIRONMENT.port, ENVIRONMENT.secure, "/<owner.slug>/projects/<_project.slug>/jobs/<_id>"
+)
+
 app = FastMCP(
     "mat3ra",
     instructions=(
@@ -31,7 +38,7 @@ app = FastMCP(
         f"To run a calculation: {credential_source.sign_in_instruction}; copy the material and the workflow into the "
         "account with bank_materials_copy and bank_workflows_copy; create the job with jobs_create_by_ids and the "
         "compute of jobs_build_compute_config; show the user its settings and its page, "
-        "https://platform.mat3ra.com/<owner.slug>/projects/<_project.slug>/jobs/<_id>; submit it with jobs_submit; "
+        f"{JOB_PAGE_URL}; submit it with jobs_submit; "
         "report its status with jobs_get; once it is finished, read the result with properties_get_for_job."
     ),
     host=os.environ.get("FASTMCP_HOST", "127.0.0.1"),

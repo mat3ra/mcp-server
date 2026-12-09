@@ -81,3 +81,7 @@ def test_instructions_name_examples_the_library_has():
 
     assert paths
     assert set(paths) <= set(notebooks.TEXT_BY_PATH)
+
+
+def test_instructions_give_the_job_page_of_the_platform():
+    assert "https://platform.mat3ra.com/<owner.slug>/projects/<_project.slug>/jobs/<_id>;" in app.instructions
