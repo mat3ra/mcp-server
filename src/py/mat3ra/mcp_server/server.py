@@ -17,7 +17,9 @@ HTML_DIRECTORY = Path(__file__).parent / "html"
 INDEX_PAGE_TEMPLATE = Template((HTML_DIRECTORY / "index.html").read_text())
 DESCRIPTION_TEMPLATE = Template((HTML_DIRECTORY / "llms.txt").read_text())
 LIST_TOOLS_REQUEST = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-CALL_TOOL_REQUEST = '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"clusters_list","arguments":{}}}'
+CALL_TOOL_REQUEST = (
+    '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_examples","arguments":{"query":"silicon"}}}'
+)
 
 app = FastMCP(
     "mat3ra",

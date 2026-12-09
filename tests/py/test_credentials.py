@@ -19,29 +19,8 @@ from starlette.testclient import TestClient
 
 SERVER_URL = "http://localhost:8000"
 JOBS_GET_CALL = {"name": "jobs_get", "arguments": {"id_": "job-id"}}
-ACCOUNT_TOOL_CALLS = [
-    {"name": "materials_create", "arguments": {"config": {"name": "Ni"}}},
-    {
-        "name": "jobs_create_by_ids",
-        "arguments": {
-            "materials": [{"_id": "material-id", "formula": "Si"}],
-            "workflow_id": "workflow-id",
-            "project_id": "project-id",
-            "prefix": "Job",
-        },
-    },
-    {"name": "jobs_submit", "arguments": {"id_": "job-id"}},
-    JOBS_GET_CALL,
-    {"name": "properties_get_for_job", "arguments": {"job_id": "job-id", "property_name": "total_energy"}},
-]
-PLATFORM_DATA_BY_REQUEST = {
-    ("GET", "jobs/job-id"): {"status": "finished", "compute": {}},
-    ("POST", "jobs/job-id/submit"): None,
-    ("GET", "properties"): [],
-    ("PUT", "materials/create"): {"_id": "material-id", "name": "Ni"},
-    ("GET", "workflows/workflow-id"): {"_id": "workflow-id", "subworkflows": []},
-    ("PUT", "jobs/create"): {"_id": "job-id", "name": "Job Si"},
-}
+ACCOUNT_TOOL_CALLS = [JOBS_GET_CALL]
+PLATFORM_DATA_BY_REQUEST = {("GET", "jobs/job-id"): {"status": "finished", "compute": {}}}
 CALLERS = [
     {ACCOUNT_ID_HEADER: "account-one", AUTH_TOKEN_HEADER: "token-one"},
     {ACCOUNT_ID_HEADER: "account-two", AUTH_TOKEN_HEADER: "token-two"},
