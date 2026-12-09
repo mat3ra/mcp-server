@@ -1,7 +1,9 @@
 import html
-import importlib
 import json
+import os
 import re
+import subprocess
+import sys
 from urllib.parse import unquote
 from xml.etree import ElementTree
 
@@ -11,6 +13,7 @@ from mat3ra.mcp_server import server
 from mat3ra.mcp_server.examples import search_examples
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
 from starlette.testclient import TestClient
+from test_credentials import SERVER_SUMMARY_SCRIPT
 
 SERVER_URL = "http://localhost:8000"
 DOCUMENTATION_URL = "https://docs.example.com/mcp-server/"
@@ -84,32 +87,23 @@ def test_instructions_name_examples_the_library_has():
     assert set(paths) <= set(notebooks.TEXT_BY_PATH)
 
 
-@pytest.fixture
-def reload_server_with_environment(monkeypatch):
-    """
-    Reloads the server module under the API environment given, and again under the original one afterwards.
-    """
+@pytest.mark.parametrize(
+    "api_environment, job_page",
+    [
+        ({}, "https://platform.mat3ra.com/<owner.slug>/projects/<_project.slug>/jobs/<_id>;"),
+        (
+            {"API_HOST": "localhost", "API_PORT": "3000", "API_SECURE": "false"},
+            "http://localhost:3000/<owner.slug>/projects/<_project.slug>/jobs/<_id>;",
+        ),
+    ],
+)
+def test_instructions_give_the_job_page(api_environment, job_page):
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("API_")}
+    environment.update(api_environment, PYTHONPATH=os.pathsep.join(sys.path))
 
-    def reload(host=None, port=None, secure=None):
-        for name, value in {"API_HOST": host, "API_PORT": port, "API_SECURE": secure}.items():
-            if value is None:
-                monkeypatch.delenv(name, raising=False)
-            else:
-                monkeypatch.setenv(name, value)
-        return importlib.reload(server)
+    output = subprocess.run(
+        [sys.executable, "-c", SERVER_SUMMARY_SCRIPT], env=environment, capture_output=True, text=True, check=True
+    ).stdout
+    summary = json.loads(output.splitlines()[-1])
 
-    yield reload
-    monkeypatch.undo()
-    importlib.reload(server)
-
-
-def test_instructions_give_the_job_page_of_the_platform(reload_server_with_environment):
-    reloaded = reload_server_with_environment()
-
-    assert "https://platform.mat3ra.com/<owner.slug>/projects/<_project.slug>/jobs/<_id>;" in reloaded.app.instructions
-
-
-def test_instructions_give_the_job_page_of_the_client_host(reload_server_with_environment):
-    reloaded = reload_server_with_environment("localhost", "3000", "false")
-
-    assert "http://localhost:3000/<owner.slug>/projects/<_project.slug>/jobs/<_id>;" in reloaded.app.instructions
+    assert job_page in summary["instructions"]

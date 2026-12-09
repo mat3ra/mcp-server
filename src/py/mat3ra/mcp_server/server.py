@@ -23,9 +23,12 @@ CALL_TOOL_REQUEST = (
     '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_examples","arguments":{"query":"silicon"}}}'
 )
 
-ENVIRONMENT = APIClient.env()
+API_ENVIRONMENT = APIClient.env()
 JOB_PAGE_URL = _build_base_url(
-    ENVIRONMENT.host, ENVIRONMENT.port, ENVIRONMENT.secure, "/<owner.slug>/projects/<_project.slug>/jobs/<_id>"
+    API_ENVIRONMENT.host,
+    API_ENVIRONMENT.port,
+    API_ENVIRONMENT.secure,
+    "/<owner.slug>/projects/<_project.slug>/jobs/<_id>",
 )
 
 app = FastMCP(
