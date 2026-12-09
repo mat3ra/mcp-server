@@ -30,8 +30,9 @@ app = FastMCP(
         "api/system/find_materials_and_workflows.md and api/job/set_job_settings.md. "
         f"To run a calculation: {credential_source.sign_in_instruction}; copy the material and the workflow into the "
         "account with bank_materials_copy and bank_workflows_copy; create the job with jobs_create_by_ids and the "
-        "compute of jobs_build_compute_config; show the user its settings; submit it with jobs_submit; report its "
-        "status with jobs_get; once it is finished, read the result with properties_get_for_job."
+        "compute of jobs_build_compute_config; show the user its settings and its page, "
+        "https://platform.mat3ra.com/<owner.slug>/projects/<_project.slug>/jobs/<_id>; submit it with jobs_submit; "
+        "report its status with jobs_get; once it is finished, read the result with properties_get_for_job."
     ),
     host=os.environ.get("FASTMCP_HOST", "127.0.0.1"),
     port=int(os.environ.get("FASTMCP_PORT", 8000)),

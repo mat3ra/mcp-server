@@ -4,6 +4,7 @@ import re
 from urllib.parse import unquote
 from xml.etree import ElementTree
 
+import mat3ra.notebooks as notebooks
 import pytest
 from mat3ra.mcp_server import server
 from mat3ra.mcp_server.examples import search_examples
@@ -73,3 +74,10 @@ def test_call_tool(http_client):
 
     assert response.headers["content-type"] == "application/json"
     assert response.json()["result"]["content"][0]["text"] == search_examples("silicon")
+
+
+def test_instructions_name_examples_the_library_has():
+    paths = re.findall(r"api/[\w/.-]+\.md", app.instructions)
+
+    assert paths
+    assert set(paths) <= set(notebooks.TEXT_BY_PATH)
