@@ -1,24 +1,29 @@
 import html
 import json
 import re
+import runpy
+import sys
+from unittest.mock import patch
 from urllib.parse import unquote
 from xml.etree import ElementTree
 
 import pytest
 from mat3ra.mcp_server import server
-from mat3ra.mcp_server.material import get_material
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
 from starlette.testclient import TestClient
 
 SERVER_URL = "http://localhost:8000"
 DOCUMENTATION_URL = "https://docs.example.com/mcp-server/"
+CLUSTER = {"hostname": "cluster-001.mat3ra.com", "queues": []}
 
 
 @pytest.fixture(scope="module")
 def http_client():
     """
-    Client of the server's HTTP app with its MCP session manager running.
+    Client of the server's HTTP app, its tools registered as the entrypoint does, with its MCP session manager running.
     """
+    with patch.object(app, "run"), patch.object(sys, "argv", ["mat3ra.mcp_server"]):
+        runpy.run_module("mat3ra.mcp_server")
     with TestClient(app.streamable_http_app(), base_url=SERVER_URL) as client:
         yield client
 
@@ -64,7 +69,9 @@ def test_favicon(http_client):
     assert "prefers-color-scheme" in icon
 
 
-def test_call_tool(http_client):
+def test_call_tool(http_client, client):
+    client.clusters.list.return_value = [CLUSTER]
+
     response = http_client.post(
         "/mcp",
         headers={"Content-Type": "application/json", "Accept": "application/json"},
@@ -72,4 +79,4 @@ def test_call_tool(http_client):
     )
 
     assert response.headers["content-type"] == "application/json"
-    assert json.loads(response.json()["result"]["content"][0]["text"]) == get_material("nickel")
+    assert json.loads(response.json()["result"]["content"][0]["text"]) == CLUSTER

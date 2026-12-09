@@ -50,7 +50,7 @@ Without an MCP client, each tool call is one POST; `curl http://localhost:8000/l
 
 ```bash
 curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_material","arguments":{"query":"nickel"}}}'
+curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"clusters_list","arguments":{}}}'
 ```
 
 ## Hosted server
@@ -70,10 +70,4 @@ Generating the token, deploying the server, and why it signs in this way are in 
 | `search_examples(query)` | Returns the paths and titles of the example files of `mat3ra-notebooks` whose path or text contains any word of the query, e.g. `Bertoldo vacancy boron nitride`, best match first, a word in the path counting more than one in the text. |
 | `read_examples(path="")` | Returns a file's text, or a folder's sub-folders and files; `""` is the root. A file's path is its path in `mat3ra-notebooks`, e.g. `made/create_slab.md` (a notebook, converted to Markdown), and each file is also the resource `mat3ra://<path>`. The root names the versions of the installed `mat3ra-*` packages, `mat3ra-notebooks` among them. |
 | `login()` | Signs in with a device login; returns the account name, or a URL and code to confirm, then call again. |
-| `get_material(query)` | Returns the Standata material whose name, filename, id, formula or common name is the query, e.g. `nickel` or `GaAs`. |
-| `save_material(query)` | Saves the Standata material `get_material(query)` returns to the signed-in account, reusing an identical material; returns the `material_id` `create_job` takes, its name and page URL. |
-| `get_workflows(query="", application_name="")` | Returns the name and application of the Standata workflows whose filename contains the query, e.g. `total_energy`, of the application if named, e.g. `espresso`. |
-| `create_job(material_ids, workflow_name, job_name, cluster_name="", queue_name="D", processors_per_node=1, application_name="")` | Creates an unsubmitted job from account materials and the Standata workflow with that name, or the only one whose filename contains it, of the application if named, on the account's first cluster unless one is named; returns its id, name and page URL. |
-| `submit_job(job_id)` | Submits the job to its cluster queue. |
-| `job_status(job_id)` | Returns the job's status and compute errors. |
-| `get_property(job_id, property_name)` | Returns the job's stored data for the property, e.g. value and units. |
+| `materials_list`, `jobs_create_by_ids`, … | One tool per API client operation in `mat3ra.api_client.mcp.OPERATIONS`, named `<endpoint>_<method>`, with the method's arguments and docstring: materials, bank materials and workflows, workflows, jobs, sets, properties, charges, projects, clusters. |
