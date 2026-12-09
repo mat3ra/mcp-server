@@ -14,7 +14,7 @@ authors = [
 ]
 dependencies = [
     "mcp<2",
-    "mat3ra-api-client[tools]>=2026.12.3.post1",
+    "mat3ra-api-client[tools] @ git+https://github.com/Exabyte-io/api-client.git@b735b32bfd289de47ec109983158f44cb57ab63e",
     "mat3ra-notebooks",
 ]
 
