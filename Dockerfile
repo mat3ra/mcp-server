@@ -41,12 +41,15 @@ RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
 
 # Starts the server as the entrypoint does, up to the point of listening, and lists its tools and
 # resources.
-# Three failures would otherwise wait for the first request from outside: a dependency missing a
-# module the tools import, an image that offers the shared login, and a page the server serves
-# that never reached the installed package. The server reads html/index.html when it is imported,
-# so the last one fails here too: it passes every test run from a checkout, where the file is
-# read from the source tree, and only shows in a build like this one, which has no git metadata
-# to list the package's files from.
+# Six failures would otherwise wait for the first request from outside: a dependency missing a
+# module the tools import, an image that offers the shared login, a page the server serves that
+# never reached the installed package, account tools that were not registered, no example files in
+# the image, and instructions that name example files the installed mat3ra-notebooks does not have.
+# The server reads html/index.html when it is imported, so the page fails here too: it passes every
+# test run from a checkout, where the file is read from the source tree, and only shows in a build
+# like this one, which has no git metadata to list the package's files from. The last check stops
+# the build when mcp-server is merged before mat3ra-notebooks is released with the files the
+# instructions name; releasing in that order is the fix, not a code change.
 RUN python -c "\
 import asyncio, re, runpy;\
 import mat3ra.notebooks;\

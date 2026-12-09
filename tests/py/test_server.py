@@ -1,4 +1,5 @@
 import html
+import importlib
 import json
 import re
 from urllib.parse import unquote
@@ -83,5 +84,32 @@ def test_instructions_name_examples_the_library_has():
     assert set(paths) <= set(notebooks.TEXT_BY_PATH)
 
 
-def test_instructions_give_the_job_page_of_the_platform():
-    assert "https://platform.mat3ra.com/<owner.slug>/projects/<_project.slug>/jobs/<_id>;" in app.instructions
+@pytest.fixture
+def reload_server_with_environment(monkeypatch):
+    """
+    Reloads the server module under the API environment given, and again under the original one afterwards.
+    """
+
+    def reload(host=None, port=None, secure=None):
+        for name, value in {"API_HOST": host, "API_PORT": port, "API_SECURE": secure}.items():
+            if value is None:
+                monkeypatch.delenv(name, raising=False)
+            else:
+                monkeypatch.setenv(name, value)
+        return importlib.reload(server)
+
+    yield reload
+    monkeypatch.undo()
+    importlib.reload(server)
+
+
+def test_instructions_give_the_job_page_of_the_platform(reload_server_with_environment):
+    reloaded = reload_server_with_environment()
+
+    assert "https://platform.mat3ra.com/<owner.slug>/projects/<_project.slug>/jobs/<_id>;" in reloaded.app.instructions
+
+
+def test_instructions_give_the_job_page_of_the_client_host(reload_server_with_environment):
+    reloaded = reload_server_with_environment("localhost", "3000", "false")
+
+    assert "http://localhost:3000/<owner.slug>/projects/<_project.slug>/jobs/<_id>;" in reloaded.app.instructions
