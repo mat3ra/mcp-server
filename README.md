@@ -40,7 +40,8 @@ since submitting starts a paid run. It needs [uv](https://docs.astral.sh/uv/gett
 machine Claude runs on.
 
 ```bash
-claude plugin install mat3ra --marketplace mat3ra/mcp-server
+claude plugin marketplace add mat3ra/mcp-server
+claude plugin install mat3ra@mat3ra
 ```
 
 In Cowork, add the marketplace `mat3ra/mcp-server` in the plugin settings and install `mat3ra` from it; `uv` must be
