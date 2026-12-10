@@ -33,6 +33,28 @@ The server speaks MCP over stdio. In an MCP client configuration, e.g. `.mcp.jso
 claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ```
 
+## Claude Code plugin
+
+The plugin `mat3ra` runs the latest `mat3ra-mcp-server` from PyPI with `uvx` and asks before each `submit_job`,
+since submitting starts a paid run. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/) on the
+machine Claude runs on.
+
+```bash
+claude plugin install mat3ra --marketplace mat3ra/mcp-server
+```
+
+In Cowork, add the marketplace `mat3ra/mcp-server` in the plugin settings and install `mat3ra` from it; `uv` must be
+installed where Cowork runs Claude Code.
+
+First use, in either:
+
+1. "Sign in to Mat3ra." — Claude calls `login` and shows a URL and code; open it, confirm, then tell Claude to
+   continue. The login is saved on this computer.
+2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Claude creates the job and, before
+   submitting, asks you to allow it.
+
+In `claude -p` nobody can answer that question, so the submission is refused: a headless run never submits a job.
+
 ## Run as a local server
 
 ```bash

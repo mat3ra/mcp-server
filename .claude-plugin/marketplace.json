@@ -1,0 +1,7 @@
+{
+    "name": "mat3ra",
+    "owner": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
+    "plugins": [
+        { "name": "mat3ra", "source": "./plugins", "description": "MCP server for the Mat3ra platform." }
+    ]
+}

@@ -25,3 +25,16 @@ jobs:
         uses: ./actions/py/lint
         with:
           ruff-version: 0.15.20
+
+  validate-claude-plugin:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Validate the Claude Code plugin
+        run: claude plugin validate plugins

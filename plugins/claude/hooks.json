@@ -1,0 +1,15 @@
+{
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "mcp__plugin_mat3ra_mat3ra__submit_job",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "echo '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"ask\", \"permissionDecisionReason\": \"Mat3ra: submitting starts a paid run.\"}}'"
+                    }
+                ]
+            }
+        ]
+    }
+}
