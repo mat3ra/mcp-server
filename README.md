@@ -50,7 +50,7 @@ installed where Cowork runs Claude Code.
 First use, in either:
 
 1. "Sign in to Mat3ra." — Claude calls `login` and shows a URL and code; open it, confirm, then tell Claude to
-   continue. The login is saved on this computer.
+   continue. The login is saved where Claude runs.
 2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Claude creates the job and, before
    submitting, asks you to allow it.
 
