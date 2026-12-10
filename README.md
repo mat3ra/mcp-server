@@ -54,7 +54,7 @@ First use, in either:
 2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Claude creates the job and, before
    submitting, asks you to allow it.
 
-In `claude -p` nobody can answer that question, so the submission is refused: a headless run never submits a job.
+In plain `claude -p` the question becomes a refusal, so `submit_job` does not run without a person.
 
 ## Run as a local server
 
