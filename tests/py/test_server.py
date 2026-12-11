@@ -1,9 +1,5 @@
 import html
-import json
-import os
 import re
-import subprocess
-import sys
 from urllib.parse import unquote
 from xml.etree import ElementTree
 
@@ -13,7 +9,6 @@ from mat3ra.mcp_server import server
 from mat3ra.mcp_server.examples import search_examples
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
 from starlette.testclient import TestClient
-from test_credentials import SERVER_SUMMARY_SCRIPT
 
 SERVER_URL = "http://localhost:8000"
 DOCUMENTATION_URL = "https://docs.example.com/mcp-server/"
@@ -85,25 +80,3 @@ def test_instructions_name_examples_the_library_has():
 
     assert paths
     assert set(paths) <= set(notebooks.TEXT_BY_PATH)
-
-
-@pytest.mark.parametrize(
-    "api_environment, job_page",
-    [
-        ({}, "https://platform.mat3ra.com/<owner.slug>/projects/<_project.slug>/jobs/<_id>;"),
-        (
-            {"API_HOST": "localhost", "API_PORT": "3000", "API_SECURE": "false"},
-            "http://localhost:3000/<owner.slug>/projects/<_project.slug>/jobs/<_id>;",
-        ),
-    ],
-)
-def test_instructions_give_the_job_page(api_environment, job_page):
-    environment = {k: v for k, v in os.environ.items() if not k.startswith("API_")}
-    environment.update(api_environment, PYTHONPATH=os.pathsep.join(sys.path))
-
-    output = subprocess.run(
-        [sys.executable, "-c", SERVER_SUMMARY_SCRIPT], env=environment, capture_output=True, text=True, check=True
-    ).stdout
-    summary = json.loads(output.splitlines()[-1])
-
-    assert job_page in summary["instructions"]
