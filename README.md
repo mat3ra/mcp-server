@@ -9,7 +9,8 @@ pip install .
 ```
 
 The example files `search_examples` and `read_examples` serve come from the `mat3ra-notebooks` package, installed
-with the server.
+with the server. Agents run example code with [uv](https://docs.astral.sh/uv/getting-started/installation/), which
+fetches Python 3.11 and the packages itself.
 
 ## Run
 

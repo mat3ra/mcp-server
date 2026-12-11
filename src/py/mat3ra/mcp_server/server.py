@@ -25,7 +25,8 @@ app = FastMCP(
     "mat3ra",
     instructions=(
         "Before writing code, find the example file with search_examples and read it with read_examples. "
-        'To run example code, run the script with `uv run --python 3.11 --with "mat3ra-notebooks-utils[all]" <script>.py`. '
+        "To run example code, use "
+        '`uv run --no-project --python 3.11 --with "mat3ra-notebooks-utils[all]" <script>.py`. '
         f"To run a calculation: {credential_source.sign_in_instruction}; find or save the material with "
         "save_material; find the workflow name and application with get_workflows; create the job with create_job; "
         "show the user its settings and page link; submit it with submit_job; report its status with job_status; "
