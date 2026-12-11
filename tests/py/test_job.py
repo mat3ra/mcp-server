@@ -26,9 +26,9 @@ CREATE_JOB_CASES = [
     },
     {
         "material_ids": ["m-1", "m-2", "m-3"],
-        "workflow_name": "valence_band_offset",
+        "workflow_name": "valence_band_offset_bulk",
         "application_name": "",
-        "workflow": "Valence Band Offset (2D)",
+        "workflow": "Valence Band Offset (Block Average)",
     },
 ]
 COMPUTE_ERRORS = [{"message": "Charge came before job finished"}]
