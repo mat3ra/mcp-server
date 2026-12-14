@@ -1,7 +1,7 @@
 from mat3ra.api_client import APIClient
+from mat3ra.api_client.tools.auth import login
 from mcp.server.fastmcp import FastMCP
 
-from ..auth import login
 from .source import CredentialSource
 
 
