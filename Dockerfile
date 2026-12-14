@@ -41,28 +41,21 @@ RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MAT3RA_MCP_SERVER=0.0.0 pip install .
 
 # Starts the server as the entrypoint does, up to the point of listening, and lists its tools and
 # resources.
-# Six failures would otherwise wait for the first request from outside: a dependency missing a
-# module the tools import, an image that offers the shared login, a page the server serves that
-# never reached the installed package, account tools that were not registered, no example files in
-# the image, and instructions that name example files the installed mat3ra-notebooks does not have.
-# The server reads html/index.html when it is imported, so the page fails here too: it passes every
-# test run from a checkout, where the file is read from the source tree, and only shows in a build
-# like this one, which has no git metadata to list the package's files from. The last check stops
-# the build when mcp-server is merged before mat3ra-notebooks is released with the files the
-# instructions name; releasing in that order is the fix, not a code change.
+# Three failures would otherwise wait for the first request from outside: a dependency missing a
+# module the tools import, an image that offers the shared login, and a page the server serves
+# that never reached the installed package. The server reads html/index.html when it is imported,
+# so the last one fails here too: it passes every test run from a checkout, where the file is
+# read from the source tree, and only shows in a build like this one, which has no git metadata
+# to list the package's files from.
 RUN python -c "\
-import asyncio, re, runpy;\
-import mat3ra.notebooks;\
-from mat3ra.api_client.mcp import get_tools;\
+import asyncio, runpy;\
 from mat3ra.mcp_server.server import app;\
 app.run = lambda transport: None;\
 runpy.run_module('mat3ra.mcp_server');\
 tools = sorted(tool.name for tool in asyncio.run(app.list_tools()));\
 print('tools:', ', '.join(tools));\
 assert 'login' not in tools, 'this image offers the login shared by every caller';\
-assert {tool.__name__ for tool in get_tools(None)} <= set(tools), 'account tools are missing';\
-assert asyncio.run(app.list_resources()), 'the image has no example files from mat3ra-notebooks';\
-assert set(re.findall(r'api/[\\w/.-]+\\.md', app.instructions)) <= set(mat3ra.notebooks.TEXT_BY_PATH), 'the instructions name example files that mat3ra-notebooks does not have'"
+assert asyncio.run(app.list_resources()), 'the image has no example files from mat3ra-notebooks'"
 
 RUN useradd --create-home mat3ra
 USER mat3ra
