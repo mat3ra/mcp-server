@@ -1,0 +1,7 @@
+{
+    "name": "mat3ra",
+    "description": "MCP server for the Mat3ra platform.",
+    "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
+    "mcpServers": "./mcp_config.json",
+    "hooks": "./plugins/claude/hooks.json"
+}

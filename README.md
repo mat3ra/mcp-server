@@ -9,7 +9,8 @@ pip install .
 ```
 
 The example files `search_examples` and `read_examples` serve come from the `mat3ra-notebooks` package, installed
-with the server.
+with the server. Agents run example code with [uv](https://docs.astral.sh/uv/getting-started/installation/), which
+fetches Python 3.11 and the packages itself.
 
 ## Run
 
@@ -32,6 +33,29 @@ The server speaks MCP over stdio. In an MCP client configuration, e.g. `.mcp.jso
 ```bash
 claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ```
+
+## Claude Code plugin
+
+The plugin `mat3ra` runs the latest `mat3ra-mcp-server` from PyPI with `uvx` and asks before each `submit_job`,
+since submitting starts a paid run. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/) on the
+machine Claude runs on.
+
+```bash
+claude plugin marketplace add mat3ra/mcp-server
+claude plugin install mat3ra@mat3ra
+```
+
+In Cowork, add the marketplace `mat3ra/mcp-server` in the plugin settings and install `mat3ra` from it; `uv` must be
+installed where Cowork runs Claude Code.
+
+First use, in either:
+
+1. "Sign in to Mat3ra." — Claude calls `login` and shows a URL and code; open it, confirm, then tell Claude to
+   continue. The login is saved where Claude runs.
+2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Claude creates the job and, before
+   submitting, asks you to allow it.
+
+In plain `claude -p` the question becomes a refusal, so `submit_job` does not run without a person.
 
 ## Run as a local server
 

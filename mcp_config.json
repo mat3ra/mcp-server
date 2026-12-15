@@ -1,0 +1,5 @@
+{
+    "mcpServers": {
+        "mat3ra": { "command": "uvx", "args": ["--from", "mat3ra-mcp-server@latest", "python", "-m", "mat3ra.mcp_server"] }
+    }
+}
