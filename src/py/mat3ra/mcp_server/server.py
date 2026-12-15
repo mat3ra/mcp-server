@@ -29,7 +29,7 @@ app = FastMCP(
         "To run example code, use "
         '`uv run --no-project --python 3.11 --with "mat3ra-notebooks-utils[all]" <script>.py`. '
         "Before choosing a material or workflow, or changing job settings, read with read_examples "
-        "api/system/find_materials_and_workflows.md and api/job/set_job_settings.md. "
+        "api/material/get_materials_by_formula.md, api/workflow/get_workflows.md and api/job/set_job_settings.md. "
         f"Before a calculation: {credential_source.sign_in_instruction}. {INSTRUCTIONS}"
     ),
     host=os.environ.get("FASTMCP_HOST", "127.0.0.1"),
