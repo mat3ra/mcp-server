@@ -1,0 +1,12 @@
+{
+    "name": "mat3ra",
+    "version": "0.1.0",
+    "description": "MCP server for the Mat3ra platform.",
+    "mcpServers": {
+        "mat3ra": {
+            "command": "uvx",
+            "args": ["--from", "mat3ra-mcp-server@latest", "python", "-m", "mat3ra.mcp_server"],
+            "timeout": 120000
+        }
+    }
+}

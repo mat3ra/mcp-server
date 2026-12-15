@@ -59,6 +59,36 @@ First use, in either:
 
 In plain `claude -p` the question becomes a refusal, so `submit_job` does not run without a person.
 
+## Antigravity plugin
+
+The Antigravity plugin reuses the same `mcp_config.json` (`uvx` with the latest `mat3ra-mcp-server` from PyPI), adds
+starter prompts, and asks before each `jobs_submit` via `hooks.json`. It needs
+[uv](https://docs.astral.sh/uv/getting-started/installation/) on the machine Antigravity runs on.
+
+```bash
+agy plugin install https://github.com/mat3ra/mcp-server
+```
+
+First use:
+
+1. "Sign in to Mat3ra and check my account" — Antigravity calls `login`, opens the verification page in your browser,
+   and shows the URL and code; confirm, then continue. The login is cached in `~/.mat3ra/oidc_token_cache.json` and
+   reused by local Python scripts using `mat3ra-api-client`.
+2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Antigravity creates the job and asks
+   for explicit confirmation before submitting.
+
+## Gemini CLI extension
+
+The Gemini CLI extension (`gemini-extension.json`) starts the same local `mat3ra-mcp-server` from PyPI via `uvx` and
+shares the same cached login. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+```bash
+gemini extensions install https://github.com/mat3ra/mcp-server
+```
+
+Restart Gemini CLI after installing, then start with "Sign in to Mat3ra." and "Create a Quantum ESPRESSO total-energy
+job for silicon."
+
 ## Run as a local server
 
 ```bash

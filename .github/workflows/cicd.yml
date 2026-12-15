@@ -64,11 +64,56 @@ jobs:
       - name: Validate the Claude Code plugin
         run: claude plugin validate .
 
+  validate-gemini-extension:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      - name: Install Gemini CLI
+        run: npm install -g @google/gemini-cli@latest
+
+      - name: Validate the Gemini CLI extension
+        run: gemini extensions validate .
+
+  validate-antigravity-plugin:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Install Antigravity CLI
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Validate the Antigravity plugin
+        run: |
+          agy plugin validate --json . | jq -e '
+            .manifest as $manifest |
+            [.findings[] | select(
+              .severity == "error" or (
+                .severity == "warning" and
+                (.file != ".mcp.json" and .file != "mcp.json" and .file != "AGENTS.md" and .file != "gemini-extension.json") and
+                ((.file // "") | startswith(".claude-plugin/") | not) and
+                ((.file // "") | startswith("plugins/") | not) and
+                (.file != "plugin.json" or $manifest == "plugin.json")
+              )
+            )] | length == 0
+          '
+
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
   # the other Mat3ra packages.
   publish:
-    needs: [ run-py-linter, run-py-tests, validate-claude-plugin ]
+    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-gemini-extension, validate-antigravity-plugin ]
     runs-on: ubuntu-24.04
     if: github.ref_name == 'main'
 
