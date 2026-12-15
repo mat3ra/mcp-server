@@ -1,0 +1,15 @@
+{
+    "confirm-job-submission": {
+        "PreToolUse": [
+            {
+                "matcher": "mcp_mat3ra_mat3ra_jobs_submit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "echo '{\"decision\": \"force_ask\", \"reason\": \"Mat3ra: submitting starts a paid run.\"}'"
+                    }
+                ]
+            }
+        ]
+    }
+}

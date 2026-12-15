@@ -1,0 +1,27 @@
+{
+    "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+    "name": "mat3ra",
+    "displayName": "Mat3ra",
+    "version": "0.1.0",
+    "description": "Run materials science simulations and structure-building workflows on the Mat3ra platform.",
+    "logo": "assets/icon.png",
+    "suggestedPrompts": [
+        "Sign in to Mat3ra and check my account",
+        "Create a Quantum ESPRESSO total-energy job for silicon",
+        "Build a Si(001) slab in Python with mat3ra-made"
+    ],
+    "author": {
+        "name": "Mat3ra.com",
+        "url": "https://mat3ra.com"
+    },
+    "homepage": "https://docs.mat3ra.com",
+    "repository": "https://github.com/mat3ra/mcp-server",
+    "license": "Apache-2.0",
+    "keywords": [
+        "materials-science",
+        "dft",
+        "quantum-espresso",
+        "simulation",
+        "mat3ra"
+    ]
+}
