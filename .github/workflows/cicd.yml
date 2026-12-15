@@ -63,3 +63,32 @@ jobs:
 
       - name: Validate the Claude Code plugin
         run: claude plugin validate .
+
+  # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
+  # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
+  # the other Mat3ra packages.
+  publish:
+    needs: [ run-py-linter, run-py-tests, validate-claude-plugin ]
+    runs-on: ubuntu-24.04
+    if: github.ref_name == 'main'
+
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          # The next tag is picked from the existing ones, and setuptools-scm reads it.
+          fetch-depth: 0
+
+      - name: Checkout actions repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: mat3ra/actions
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          path: actions
+
+      - name: Publish release
+        uses: ./actions/py/publish
+        with:
+          python-version: "3.10"
+          github-token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          pypi-api-token: ${{ secrets.PYPI_API_TOKEN }}
