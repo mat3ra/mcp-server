@@ -5,8 +5,10 @@ MCP server for the Mat3ra platform.
 ## Install
 
 ```bash
-pip install .
+pip install mat3ra-mcp-server
 ```
+
+Or from a checkout of this repository, `pip install .`.
 
 The example files `search_examples` and `read_examples` serve come from the `mat3ra-notebooks` package, installed
 with the server. Agents run example code with [uv](https://docs.astral.sh/uv/getting-started/installation/), which
@@ -85,7 +87,7 @@ The server also runs at `https://mcp.mat3ra.com/mcp`. It keeps no login: each re
 claude mcp add --transport http mat3ra https://mcp.mat3ra.com/mcp --header "X-Account-Id: ACCOUNT_ID" --header "X-Auth-Token: AUTH_TOKEN"
 ```
 
-Generating the token, deploying the server, and why it signs in this way are in [docs/hosted-service.md](docs/hosted-service.md).
+Generating the token, deploying the server, and why it signs in this way are in [docs/hosted-service.md](https://github.com/mat3ra/mcp-server/blob/main/docs/hosted-service.md).
 
 ## Tools
 
