@@ -1,0 +1,10 @@
+{
+    "mcpServers": {
+        "platform": {
+            "url": "https://mcp.mat3ra.com/mcp",
+            "tools": {
+                "jobs_submit": { "eager": true }
+            }
+        }
+    }
+}

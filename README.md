@@ -1,6 +1,6 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform, and the Claude plugin `mat3ra` that connects Claude to the hosted one.
+MCP server for the Mat3ra platform, and the plugins that connect AI clients to the hosted one.
 
 ## 1. What it can do in your account
 
@@ -47,8 +47,7 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 ## 4. Plugins
 
-One sub-section per AI client. Each plugin connects its client to the hosted server in [.mcp.json](.mcp.json); what is
-specific to a client is in its folder under `plugins`.
+One sub-section per AI client. Each plugin connects its client to the hosted server in [.mcp.json](.mcp.json); client-specific manifests and hooks live where each client expects them (`plugins/` for Claude, `.antigravity-plugin/` plus root `mcp_config.json` and `hooks.json` for Antigravity, and `gemini-extension.json` for Gemini CLI).
 
 ### 4.1. Claude (Anthropic)
 
@@ -82,6 +81,42 @@ Without the plugin, Claude Code can start the local server itself:
 ```bash
 claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ```
+
+### 4.2. Antigravity (Google)
+
+The Antigravity plugin `mat3ra` connects Antigravity to the hosted server at `https://mcp.mat3ra.com/mcp`, adds starter
+prompts (`.antigravity-plugin/plugin.json`), and asks before each `jobs_submit` (`hooks.json`). There is nothing to
+install besides the plugin. Through it Antigravity can read, create, change and delete entities in your Mat3ra account
+and submit jobs that use its credits, as listed under
+[What it can do in your account](#1-what-it-can-do-in-your-account).
+
+```bash
+agy plugin install https://github.com/mat3ra/mcp-server
+```
+
+First use: ask "List my Mat3ra projects." The first tool that needs your account opens the Mat3ra sign-in page in your
+browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
+
+`mcp_config.json` marks `jobs_submit` eager and `hooks.json` returns `force_ask` before it runs, since submitting spends
+credits. The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to
+`mcp.mat3ra.com`, which passes them to the platform with your sign-in and stores neither.
+
+Antigravity (App, CLI, and IDE 2.6.0+) signs in by its own OAuth Client ID Metadata Document
+(`https://antigravity.google/oauth/client-metadata.json`), which the platform accepts (app settings,
+`oidc.clientIdMetadataDocumentUrls`).
+
+### 4.3. Gemini CLI (Google)
+
+The Gemini CLI extension (`gemini-extension.json`) connects Gemini CLI to the hosted server at
+`https://mcp.mat3ra.com/mcp`. There is nothing to install besides the extension.
+
+```bash
+gemini extensions install https://github.com/mat3ra/mcp-server
+```
+
+Restart Gemini CLI after installing. Finding examples needs no sign-in; account tools use the hosted server's OAuth
+discovery (note: until Gemini CLI supports OAuth Client ID Metadata Documents natively, signing in to the hosted server
+from Gemini CLI requires a registered OIDC client or API-token headers).
 
 ## 5. Run as a local server
 
