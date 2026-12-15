@@ -3,7 +3,6 @@ import os
 from pathlib import Path
 from string import Template
 
-from mat3ra.api_client.mcp import INSTRUCTIONS
 from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -30,7 +29,7 @@ app = FastMCP(
         '`uv run --no-project --python 3.11 --with "mat3ra-notebooks-utils[all]" <script>.py`. '
         "Before choosing a material or workflow, read with read_examples "
         "api/material/get_materials_by_formula.md and api/workflow/get_workflows.md. "
-        f"Before a calculation: {credential_source.sign_in_instruction}. {INSTRUCTIONS}"
+        f"Before a calculation: {credential_source.sign_in_instruction}."
     ),
     host=os.environ.get("FASTMCP_HOST", "127.0.0.1"),
     port=int(os.environ.get("FASTMCP_PORT", 8000)),
