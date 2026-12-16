@@ -64,7 +64,7 @@ jobs:
       - name: Validate the Claude Code marketplace and plugin
         run: |
           claude plugin validate --strict .
-          claude plugin validate --strict ./plugins/mat3ra
+          claude plugin validate --strict ./plugins/claude
 
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for

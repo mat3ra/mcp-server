@@ -38,7 +38,7 @@ claude mcp add mat3ra -- python -m mat3ra.mcp_server
 
 ## Claude Code plugin
 
-The plugin `mat3ra`, in [plugins/mat3ra](https://github.com/mat3ra/mcp-server/tree/main/plugins/mat3ra), runs the
+The plugin `mat3ra`, in [plugins/claude](https://github.com/mat3ra/mcp-server/tree/main/plugins/claude), runs the
 `mat3ra-mcp-server` version its `uv.lock` pins and asks before each `jobs_submit`, since submitting starts a paid run.
 It needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12, 3.13 or 3.14 on the machine
 Claude runs on.
@@ -60,7 +60,7 @@ First use, in either:
 
 In plain `claude -p` the question becomes a refusal, so `jobs_submit` does not run without a person.
 
-A new server release reaches plugin users once the plugin pins it. In `plugins/mat3ra`, set the new
+A new server release reaches plugin users once the plugin pins it. In `plugins/claude`, set the new
 `mat3ra-mcp-server` version in `pyproject.toml`, run `uv lock`, and raise `version` in `.claude-plugin/plugin.json`:
 Claude Code offers an update only when that version changes.
 
