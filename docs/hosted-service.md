@@ -70,6 +70,10 @@ cannot sign in this way. That needs the platform's sign-in page to work as an MC
 server, which it does not yet: it has no client registration, and its discovery document is served
 only under `/oidc`.
 
+When the platform rejects an access token, the response has status `401`, so that the client can get a new one. The Claude
+Code plugin relies on this: Claude Code then runs the plugin's `sign_in.py` for a new header and repeats the call. A
+rejected API token is reported in the tool's answer instead, with status `200`, because only its owner can replace it.
+
 ## 2. Why headers and not the `login` tool
 
 The local server signs in with `login`, which stores the token in the server process. That is
@@ -234,7 +238,7 @@ stays pending.
 | Symptom | Cause |
 | --- | --- |
 | A tool answers "Set the X-Account-Id and X-Auth-Token headers" | The client sends neither an API token nor an access token, or only one of the two API token headers |
-| A tool answers `Error 401` with `Authorization: Bearer` | The access token expired; sign in again |
+| A tool call gets HTTP status `401` | The access token in `Authorization: Bearer` expired or is wrong; sign in again |
 | A tool answers `Error 401: You must be logged in to do this` | The token was deleted, or the account id is not the one the token belongs to |
 | The first call after a while is slow | Cold start with `--min-instances 0` |
 | Workflow: "Repository variable … is not set" | Section 3 |

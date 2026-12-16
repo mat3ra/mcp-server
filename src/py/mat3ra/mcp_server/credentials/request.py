@@ -2,7 +2,14 @@ from mat3ra.api_client import APIClient
 from mcp.server.lowlevel.server import request_ctx
 
 from .source import CredentialSource
-from .utils import ACCOUNT_ID_HEADER, AUTH_TOKEN_HEADER, AUTHORIZATION_HEADER, get_auth_context_from_headers
+from .utils import (
+    ACCOUNT_ID_HEADER,
+    AUTH_TOKEN_HEADER,
+    AUTHORIZATION_HEADER,
+    SIGN_IN_REJECTED_STATE,
+    get_access_token_from_headers,
+    get_auth_context_from_headers,
+)
 
 
 class RequestHeaderCredentialSource(CredentialSource):
@@ -29,3 +36,12 @@ class RequestHeaderCredentialSource(CredentialSource):
             secure=environment.secure,
             auth=get_auth_context_from_headers(headers),
         )
+
+    def handle_rejected_credentials(self) -> None:
+        """
+        Marks the calling request for a 401 response if it carried an access token: those expire, and the client can get
+        a new one. An API token is set by hand, so its caller needs the error message instead.
+        """
+        request = request_ctx.get().request
+        if request and get_access_token_from_headers(request.headers):
+            setattr(request.state, SIGN_IN_REJECTED_STATE, True)
