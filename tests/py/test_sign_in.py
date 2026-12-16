@@ -3,7 +3,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from sign_in.fake_platform import FakePlatform
+from sign_in.mock_platform import MockPlatform
 from sign_in.sign_in_script import SignInScript
 from sign_in.utils import OTHER_HOST_ENTRY, TOKEN_FILENAME, USER_CODE
 from mat3ra.api_client.tools.auth.settings import OIDC_TOKEN_CACHE_FILENAME
@@ -16,9 +16,9 @@ SIGNED_OUT_HEADERS = {"Authorization": "Bearer signed-out"}
 @pytest.fixture
 def platform():
     """
-    A running fake platform.
+    A running mock platform.
     """
-    platform = FakePlatform()
+    platform = MockPlatform()
     threading.Thread(target=platform.serve_forever, daemon=True).start()
     yield platform
     platform.shutdown()

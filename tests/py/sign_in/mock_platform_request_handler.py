@@ -5,9 +5,9 @@ from urllib.parse import parse_qs
 from .utils import DEVICE_CODE, USER_CODE
 
 
-class FakePlatformRequestHandler(BaseHTTPRequestHandler):
+class MockPlatformRequestHandler(BaseHTTPRequestHandler):
     """
-    Answers the requests of FakePlatform, which is its `server`.
+    Answers the requests of MockPlatform, which is its `server`.
     """
 
     def log_message(self, *args) -> None:
@@ -28,7 +28,7 @@ class FakePlatformRequestHandler(BaseHTTPRequestHandler):
         elif self.path == "/oidc/me":
             self.send_json(200, {"sub": "user"})
         else:
-            self.send_json(200, {"status": "success", "data": [{"_id": "project-1", "name": "Fake project"}]})
+            self.send_json(200, {"status": "success", "data": [{"_id": "project-1", "name": "Mock project"}]})
 
     def do_POST(self) -> None:
         form = parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
@@ -67,4 +67,4 @@ class FakePlatformRequestHandler(BaseHTTPRequestHandler):
             )
         else:
             error = {"pending": "authorization_pending", "denied": "access_denied", "used": "invalid_grant"}
-            self.send_json(400, {"error": error[self.server.answer], "error_description": "Fake"})
+            self.send_json(400, {"error": error[self.server.answer], "error_description": "Mock"})
