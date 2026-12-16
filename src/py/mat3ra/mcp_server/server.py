@@ -3,10 +3,10 @@ import os
 from pathlib import Path
 from string import Template
 
-from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
+from .application import Application
 from .credentials import credential_source
 
 DOCUMENTATION_URL_ENV_VAR = "MAT3RA_MCP_DOCUMENTATION_URL"
@@ -21,8 +21,9 @@ CALL_TOOL_REQUEST = (
     '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_examples","arguments":{"query":"silicon"}}}'
 )
 
-app = FastMCP(
+app = Application(
     "mat3ra",
+    credential_source=credential_source,
     instructions=(
         "Before writing code, find the example file with search_examples and read it with read_examples. "
         "To run example code, use "
