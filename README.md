@@ -38,17 +38,18 @@ claude mcp add mat3ra -- python -m mat3ra.mcp_server
 
 ## Claude Code plugin
 
-The plugin `mat3ra` runs the latest `mat3ra-mcp-server` from PyPI with `uvx` and asks before each `submit_job`,
-since submitting starts a paid run. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/) on the
-machine Claude runs on.
+The plugin `mat3ra`, in [plugins/mat3ra](https://github.com/mat3ra/mcp-server/tree/main/plugins/mat3ra), runs the
+`mat3ra-mcp-server` version its `uv.lock` pins and asks before each `jobs_submit`, since submitting starts a paid run.
+It needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12, 3.13 or 3.14 on the machine
+Claude runs on.
 
 ```bash
 claude plugin marketplace add mat3ra/mcp-server
 claude plugin install mat3ra@mat3ra
 ```
 
-In Cowork, add the marketplace `mat3ra/mcp-server` in the plugin settings and install `mat3ra` from it; `uv` must be
-installed where Cowork runs Claude Code.
+In Cowork, add the marketplace `mat3ra/mcp-server` in the plugin settings and install `mat3ra` from it; `uv` and
+Python must be installed where Cowork runs Claude Code.
 
 First use, in either:
 
@@ -57,7 +58,11 @@ First use, in either:
 2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Claude creates the job and, before
    submitting, asks you to allow it.
 
-In plain `claude -p` the question becomes a refusal, so `submit_job` does not run without a person.
+In plain `claude -p` the question becomes a refusal, so `jobs_submit` does not run without a person.
+
+A new server release reaches plugin users once the plugin pins it. In `plugins/mat3ra`, set the new
+`mat3ra-mcp-server` version in `pyproject.toml`, run `uv lock`, and raise `version` in `.claude-plugin/plugin.json`:
+Claude Code offers an update only when that version changes.
 
 ## Run as a local server
 

@@ -1,0 +1,10 @@
+{
+    "name": "mat3ra",
+    "displayName": "Mat3ra",
+    "version": "0.1.0",
+    "description": "Find materials and workflows, and create, submit and read simulation jobs on the Mat3ra platform.",
+    "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
+    "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
+    "repository": "https://github.com/mat3ra/mcp-server",
+    "license": "Apache-2.0"
+}
