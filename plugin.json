@@ -1,0 +1,15 @@
+{
+    "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+    "name": "mat3ra",
+    "version": "0.1.0",
+    "description": "Run materials simulations on the Mat3ra platform from ChatGPT and Codex.",
+    "author": {
+        "name": "Mat3ra.com",
+        "email": "info@mat3ra.com",
+        "url": "https://mat3ra.com"
+    },
+    "homepage": "https://mat3ra.com",
+    "repository": "https://github.com/mat3ra/mcp-server",
+    "license": "Apache-2.0",
+    "keywords": ["materials-science", "simulation", "mcp"]
+}

@@ -36,6 +36,30 @@ The server speaks MCP over stdio. In an MCP client configuration, e.g. `.mcp.jso
 claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ```
 
+## OpenAI plugin for ChatGPT and Codex
+
+The repository is an [Agent Plugins](https://developers.openai.com/plugins) package. It starts the latest
+`mat3ra-mcp-server` from PyPI with `uvx` and includes a `run-calculation` skill that signs in, prepares a job, shows
+its settings, asks before the paid submission, monitors it, and reads its results. Install
+[uv](https://docs.astral.sh/uv/getting-started/installation/) first.
+
+In Codex, add the Mat3ra marketplace and install the plugin:
+
+```bash
+codex plugin marketplace add mat3ra/mcp-server
+codex plugin add mat3ra@mat3ra
+```
+
+In the ChatGPT desktop app, add the same marketplace, open the Plugins Directory, choose the `mat3ra` source, and
+install `mat3ra`. Start a new conversation after installation so the tools and skill are loaded.
+
+Ask, for example, "Run a Quantum ESPRESSO total-energy calculation for silicon." On first use, the plugin opens the
+Mat3ra device sign-in. It creates the job without submitting it, shows the material, workflow, and compute settings,
+and waits for confirmation before starting the paid run.
+
+This package uses a local stdio MCP server and therefore runs in ChatGPT desktop and Codex sessions with a local
+executor, not in web-only sessions.
+
 ## Claude Code plugin
 
 The plugin `mat3ra` runs the latest `mat3ra-mcp-server` from PyPI with `uvx` and asks before each `submit_job`,
