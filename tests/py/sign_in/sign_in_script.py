@@ -8,13 +8,13 @@ from pathlib import Path
 from .fake_platform import FakePlatform
 from .utils import OTHER_HOST_ENTRY, TOKEN_FILENAME
 
-SCRIPT_PATH = Path(__file__).parents[3] / "plugins" / "claude" / "scripts" / "sign_in.py"
+SCRIPT_PATH = Path(__file__).parents[3] / "scripts" / "sign_in.py"
 PLATFORM_URL = "https://platform.mat3ra.com"
 
 
 class SignInScript:
     """
-    The plugin's sign-in script, pointed at the fake platform, with its own home directory and a fake browser.
+    The sign-in script, pointed at the fake platform, with its own home directory and a fake browser.
     """
 
     def __init__(self, directory: Path, platform: FakePlatform, wait_seconds: int = 6):

@@ -1,9 +1,10 @@
 """
-Signs the Mat3ra plugin for Claude Code in, with the platform's device login. Needs Python 3.9 or later and no packages.
+Signs a plugin that uses the hosted Mat3ra server in, with the platform's device login. Needs Python 3.9 or later and no
+packages. Shared by the plugins of this repository; `deny` and `print_headers` print what Claude Code reads.
 
 sign_in.py wait     Run by a hook before a tool that needs an account. Returns at once if signed in. Otherwise opens the
                     sign-in page in the browser and waits for the confirmation; if none comes, stops the tool call and
-                    gives Claude the page's address and code for the user.
+                    gives the agent the page's address and code for the user.
 sign_in.py headers  Run by Claude Code when it connects to the server, and again when the server answers 401. Prints the
                     Authorization header with the saved access token.
 
@@ -32,8 +33,8 @@ DEVICE_CODE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code"
 DIRECTORY = Path.home() / ".mat3ra"
 # The tokens by OIDC address, in the format of mat3ra-api-client.
 TOKEN_CACHE_PATH = DIRECTORY / "oidc_token_cache.json"
-PENDING_SIGN_IN_PATH = DIRECTORY / "claude_plugin_pending_sign_in.json"
-LOCK_PATH = DIRECTORY / "claude_plugin_sign_in.lock"
+PENDING_SIGN_IN_PATH = DIRECTORY / "pending_sign_in.json"
+LOCK_PATH = DIRECTORY / "sign_in.lock"
 
 # Sent while signed out: the server rejects it with a 401, which makes Claude Code ask for the headers again.
 SIGNED_OUT_TOKEN = "signed-out"
@@ -176,7 +177,7 @@ def request_sign_in() -> Dict[str, Any]:
 
 def get_or_start_sign_in() -> Dict[str, Any]:
     """
-    Returns the pending sign-in, starting one if there is none. Claude can call several tools at once: the lock makes
+    Returns the pending sign-in, starting one if there is none. An agent can call several tools at once: the lock makes
     them share one page.
     """
     deadline = time.time() + LOCK_TIMEOUT_SECONDS
@@ -199,7 +200,7 @@ def get_or_start_sign_in() -> Dict[str, Any]:
 
 def deny(reason: str) -> None:
     """
-    Stops the tool call that the hook runs before, and gives Claude the reason.
+    Stops the tool call that the hook runs before, and gives the agent the reason.
     """
     decision = {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}
     print(json.dumps({"hookSpecificOutput": decision}))

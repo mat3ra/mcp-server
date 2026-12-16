@@ -3,9 +3,9 @@ import threading
 from pathlib import Path
 
 import pytest
-from claude_plugin.fake_platform import FakePlatform
-from claude_plugin.sign_in_script import SignInScript
-from claude_plugin.utils import OTHER_HOST_ENTRY, TOKEN_FILENAME, USER_CODE
+from sign_in.fake_platform import FakePlatform
+from sign_in.sign_in_script import SignInScript
+from sign_in.utils import OTHER_HOST_ENTRY, TOKEN_FILENAME, USER_CODE
 from mat3ra.api_client.tools.auth.settings import OIDC_TOKEN_CACHE_FILENAME
 from mat3ra.api_client.tools.auth.token import get_token_from_cache
 

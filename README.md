@@ -54,7 +54,7 @@ and the next call continues the same sign-in. A sign-in lasts 12 hours. In plain
 
 What the plugin runs, sends and stores:
 
-- A hook runs `plugins/claude/scripts/sign_in.py` before each tool that needs an account. It uses the platform's device
+- A hook runs `scripts/sign_in.py` before each tool that needs an account. It uses the platform's device
   login. It has not been tested on Windows.
 - The access token is saved in `~/.mat3ra/oidc_token_cache.json`, readable only by you, and sent only to
   `platform.mat3ra.com` and `mcp.mat3ra.com`. Mat3ra notebooks and `mat3ra-api-client` on the same machine use the same

@@ -71,7 +71,7 @@ server, which it does not yet: it has no client registration, and its discovery 
 only under `/oidc`.
 
 When the platform rejects an access token, the response has status `401`, so that the client can get a new one. The Claude
-Code plugin relies on this: Claude Code then runs the plugin's `sign_in.py` for a new header and repeats the call. A
+Code plugin relies on this: Claude Code then runs `scripts/sign_in.py` for a new header and repeats the call. A
 rejected API token is reported in the tool's answer instead, with status `200`, because only its owner can replace it.
 
 ## 2. Why headers and not the `login` tool

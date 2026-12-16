@@ -6,7 +6,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/plugins/claude/scripts/sign_in.py\" wait",
+                        "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/sign_in.py\" wait",
                         "timeout": 180,
                         "statusMessage": "Mat3ra: checking sign-in. If a page opened in your browser, confirm there."
                     }
