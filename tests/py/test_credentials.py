@@ -6,13 +6,15 @@ import sys
 from unittest.mock import create_autospec
 
 import pytest
+import requests
+from httpx import Response
 from mat3ra.api_client.endpoints import BaseEndpoint
 from mat3ra.api_client.mcp import get_tools
+from mat3ra.mcp_server.application import Application
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
 from mat3ra.mcp_server.credentials.utils import ACCOUNT_ID_HEADER, AUTH_TOKEN_HEADER, AUTHORIZATION_HEADER
-from mcp.server.fastmcp import FastMCP
 from mcp.server.lowlevel.server import request_ctx
 from mcp.shared.context import RequestContext
 from starlette.testclient import TestClient
@@ -56,6 +58,13 @@ CREDENTIAL_SOURCE_CASES = [
     {"name": "environment", "class": EnvironmentCredentialSource, "sign_in_tools": {"login"}},
     {"name": "request_headers", "class": RequestHeaderCredentialSource, "sign_in_tools": set()},
 ]
+# An access token the platform rejects can be renewed by the client, which a 401 tells it to do.
+PLATFORM_ERROR_CASES = [
+    {"headers": ACCESS_TOKEN_HEADERS, "platform_status": 401, "status": 401},
+    {"headers": ACCESS_TOKEN_HEADERS, "platform_status": 403, "status": 200},
+    {"headers": ACCESS_TOKEN_HEADERS, "platform_status": 404, "status": 200},
+    {"headers": API_TOKEN_HEADERS, "platform_status": 401, "status": 200},
+]
 TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in get_tools(None)} | {"search_examples", "read_examples"}
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy
@@ -72,8 +81,9 @@ def hosted_http_client():
     """
     HTTP client of a server that offers the account tools the way the hosted server does: stateless, one POST per call.
     """
-    hosted_app = FastMCP("mat3ra", stateless_http=True, json_response=True)
-    for tool in get_tools(RequestHeaderCredentialSource().get_api_client):
+    credential_source = RequestHeaderCredentialSource()
+    hosted_app = Application("mat3ra", credential_source=credential_source, stateless_http=True, json_response=True)
+    for tool in get_tools(credential_source.get_api_client):
         hosted_app.add_tool(tool)
     with TestClient(hosted_app.streamable_http_app(), base_url=SERVER_URL) as http_client:
         yield http_client
@@ -105,16 +115,22 @@ def pop_platform_credentials(platform: dict) -> list[dict]:
     return credentials
 
 
-def call_tool(http_client: TestClient, headers: dict, tool_call: dict) -> dict:
+def post_tool_call(http_client: TestClient, headers: dict, tool_call: dict) -> Response:
     """
-    Returns the result of a tool call sent with the headers.
+    Returns the HTTP response to a tool call sent with the headers.
     """
-    response = http_client.post(
+    return http_client.post(
         "/mcp",
         headers={"Content-Type": "application/json", "Accept": "application/json", **headers},
         json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": tool_call},
     )
-    return response.json()["result"]
+
+
+def call_tool(http_client: TestClient, headers: dict, tool_call: dict) -> dict:
+    """
+    Returns the result of a tool call sent with the headers.
+    """
+    return post_tool_call(http_client, headers, tool_call).json()["result"]
 
 
 @pytest.mark.parametrize("case", CREDENTIAL_SOURCE_CASES)
@@ -151,6 +167,22 @@ def test_signed_in_caller(case, hosted_http_client, platform):
 
     assert not result.get("isError")
     assert pop_platform_credentials(platform) == [case["platform_headers"]]
+
+
+@pytest.mark.parametrize("case", PLATFORM_ERROR_CASES)
+def test_platform_error_status(case, hosted_http_client, platform):
+    platform_response = requests.Response()
+    platform_response.status_code = case["platform_status"]
+    platform["endpoint_request"].side_effect = requests.HTTPError("Platform error", response=platform_response)
+
+    response = post_tool_call(hosted_http_client, case["headers"], JOBS_GET_CALL)
+
+    assert response.status_code == case["status"]
+    assert ("www-authenticate" in response.headers) == (case["status"] == 401)
+    assert "Platform error" in response.json()["result"]["content"][0]["text"]
+
+    platform["endpoint_request"].side_effect = get_platform_data
+    assert post_tool_call(hosted_http_client, case["headers"], JOBS_GET_CALL).status_code == 200
 
 
 @pytest.mark.parametrize("headers", INCOMPLETE_HEADERS_CASES)
