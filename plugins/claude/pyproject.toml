@@ -1,9 +1,15 @@
+# Never published: this file only lists what the plugin runs. The package on PyPI is mat3ra-mcp-server, built from the
+# pyproject.toml at the top of the repository. The format requires a name and version; nothing uses them.
 [project]
 name = "mat3ra-claude-plugin"
 version = "0.1.0"
 description = "The packages the Mat3ra plugin for Claude runs, pinned by uv.lock."
 # The upper bound keeps uv.lock under 256 KiB, the largest file the plugin directory's checks read.
 requires-python = ">=3.12,<3.15"
+# PyPI rejects an upload that has this classifier.
+classifiers = [
+    "Private :: Do Not Upload",
+]
 dependencies = [
     "mat3ra-mcp-server==2026.12.16.post0",
 ]
