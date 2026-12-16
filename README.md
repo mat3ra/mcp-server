@@ -38,26 +38,28 @@ claude mcp add mat3ra -- python -m mat3ra.mcp_server
 
 ## Claude Code plugin
 
-The plugin `mat3ra` runs the latest `mat3ra-mcp-server` from PyPI with `uvx` and asks before each `submit_job`,
-since submitting starts a paid run. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/) on the
-machine Claude runs on.
+The plugin `mat3ra` connects Claude Code to the hosted server at `https://mcp.mat3ra.com/mcp`, signs you in through your
+browser, and asks before each `jobs_submit`, since submitting starts a paid run. It needs Python 3.9 or later as `python3`
+on the machine Claude Code runs on, and no packages.
 
 ```bash
 claude plugin marketplace add mat3ra/mcp-server
 claude plugin install mat3ra@mat3ra
 ```
 
-In Cowork, add the marketplace `mat3ra/mcp-server` in the plugin settings and install `mat3ra` from it; `uv` must be
-installed where Cowork runs Claude Code.
+Then ask, for example, "List my Mat3ra projects." The first tool that needs your account opens the Mat3ra sign-in page;
+confirm there and the tool continues. If you take longer than two minutes, Claude gives you the page's address and code,
+and the next call continues the same sign-in. A sign-in lasts 12 hours. In plain `claude -p`, the question before
+`jobs_submit` becomes a refusal, so it does not run without a person.
 
-First use, in either:
+What the plugin runs, sends and stores:
 
-1. "Sign in to Mat3ra." — Claude calls `login` and shows a URL and code; open it, confirm, then tell Claude to
-   continue. The login is saved where Claude runs.
-2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Claude creates the job and, before
-   submitting, asks you to allow it.
-
-In plain `claude -p` the question becomes a refusal, so `submit_job` does not run without a person.
+- A hook runs `plugins/claude/scripts/sign_in.py` before each tool that needs an account. It uses the platform's device
+  login. It has not been tested on Windows.
+- The access token is saved in `~/.mat3ra/oidc_token_cache.json`, readable only by you, and sent only to
+  `platform.mat3ra.com` and `mcp.mat3ra.com`. Mat3ra notebooks and `mat3ra-api-client` on the same machine use the same
+  file, so one sign-in serves them all. To sign out, delete it.
+- Tool calls go to `mcp.mat3ra.com`, which passes them to the platform with your token and stores neither.
 
 ## Run as a local server
 

@@ -1,0 +1,9 @@
+{
+    "mcpServers": {
+        "mat3ra": {
+            "type": "http",
+            "url": "https://mcp.mat3ra.com/mcp",
+            "headersHelper": "python3 \"${CLAUDE_PLUGIN_ROOT}/plugins/claude/scripts/sign_in.py\" headers"
+        }
+    }
+}
