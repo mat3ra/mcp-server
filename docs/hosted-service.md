@@ -53,7 +53,7 @@ Without an MCP client, each tool call is one POST, as for the local server:
 curl -s https://mcp.mat3ra.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -H "X-Account-Id: $MAT3RA_ACCOUNT_ID" -H "X-Auth-Token: $MAT3RA_AUTH_TOKEN" -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"jobs_get","arguments":{"id_":"JOB_ID"}}}'
 ```
 
-### Or with a signed-in access token
+### 1.1. Or with a signed-in access token
 
 Instead of the two headers, a request can carry `Authorization: Bearer ACCESS_TOKEN`, with the
 access token of a device login: the sign-in the local `login` tool and the api-examples notebooks
@@ -65,7 +65,7 @@ configured once; an access token suits a quick check from a machine already sign
 claude mcp add --transport http mat3ra https://mcp.mat3ra.com/mcp --header "Authorization: Bearer $MAT3RA_ACCESS_TOKEN"
 ```
 
-### Or with OAuth, from Claude
+### 1.2. Or with OAuth, from Claude
 
 A client that cannot send custom headers, such as a connector added in the claude.ai web app, signs in with OAuth
 through the platform. The server tells it where:

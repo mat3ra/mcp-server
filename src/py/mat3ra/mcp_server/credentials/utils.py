@@ -1,21 +1,22 @@
 from collections.abc import Mapping
 
+from http import HTTPStatus
+from urllib.parse import urlsplit
+
 import requests
-from mat3ra.api_client import APIClient, AuthContext
+from mat3ra.api_client import SCOPE, APIClient, AuthContext, build_oidc_base_url
 
 ACCOUNT_ID_HEADER = "X-Account-Id"
 AUTH_TOKEN_HEADER = "X-Auth-Token"
 AUTHORIZATION_HEADER = "Authorization"
 BEARER_PREFIX = "Bearer "
-# Set in the state of a request that has to be answered with 401: it carries no credentials, or an access token the
-# platform rejected.
-SIGN_IN_REQUIRED_STATE = "sign_in_required"
 # Where an MCP client reads which authorization server signs users in for this server (RFC 9728). Clients look for it
 # with the MCP path appended first, then without.
 PROTECTED_RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource"
-# The scopes a client requests at sign-in. The platform refuses a request that names none.
-SIGN_IN_SCOPES = ["openid", "profile", "email"]
-DEFAULT_PORT_BY_SCHEME = {"https": 443, "http": 80}
+# The scopes a client requests at sign-in, those of the login tool. The platform refuses a request that names none.
+SIGN_IN_SCOPES = SCOPE.split()
+# What a client shows as the name of what the user signs in to.
+RESOURCE_NAME = "Mat3ra"
 
 
 def get_platform_url() -> str:
@@ -23,9 +24,8 @@ def get_platform_url() -> str:
     Returns the address of the platform, which is the issuer of its OIDC provider.
     """
     environment = APIClient.env()
-    scheme = "https" if environment.secure else "http"
-    port = "" if environment.port == DEFAULT_PORT_BY_SCHEME[scheme] else f":{environment.port}"
-    return f"{scheme}://{environment.host}{port}"
+    oidc_url = urlsplit(build_oidc_base_url(environment.host, environment.port, environment.secure))
+    return f"{oidc_url.scheme}://{oidc_url.netloc}"
 
 
 def is_rejected_by_platform(error: BaseException | None) -> bool:
@@ -34,7 +34,7 @@ def is_rejected_by_platform(error: BaseException | None) -> bool:
     """
     # A response with an error status is falsy, so it is compared with None.
     is_platform_answer = isinstance(error, requests.HTTPError) and error.response is not None
-    return is_platform_answer and error.response.status_code == requests.codes.unauthorized
+    return is_platform_answer and error.response.status_code == HTTPStatus.UNAUTHORIZED
 
 
 def has_credentials(headers: Mapping[str, str]) -> bool:

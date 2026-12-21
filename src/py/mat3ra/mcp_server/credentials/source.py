@@ -10,8 +10,6 @@ class CredentialSource(ABC):
     """
 
     sign_in_instruction: str
-    # The servers that sign users in for this one with OAuth; none if the source does not take access tokens.
-    authorization_servers: list[str] = []
 
     @abstractmethod
     def get_api_client(self) -> APIClient:
@@ -23,6 +21,11 @@ class CredentialSource(ABC):
         """
         Called when the platform rejects the credentials of the current tool call; does nothing unless the source can act
         on it.
+        """
+
+    def register_routes(self, app: FastMCP) -> None:
+        """
+        Registers on the server the addresses a client reads to sign in; none unless the source has one.
         """
 
     def register_tools(self, app: FastMCP) -> None:

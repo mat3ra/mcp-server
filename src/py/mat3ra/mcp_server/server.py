@@ -4,11 +4,10 @@ from pathlib import Path
 from string import Template
 
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
-from .application import Application
 from .credentials import credential_source
-from .credentials.utils import PROTECTED_RESOURCE_METADATA_PATH, SIGN_IN_SCOPES
+from .mat3ra_server import Mat3raServer
 
 DOCUMENTATION_URL_ENV_VAR = "MAT3RA_MCP_DOCUMENTATION_URL"
 # Where a browser that opens the server's address is sent. Unset, the server shows its own page instead.
@@ -22,7 +21,7 @@ CALL_TOOL_REQUEST = (
     '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_examples","arguments":{"query":"silicon"}}}'
 )
 
-app = Application(
+app = Mat3raServer(
     "mat3ra",
     credential_source=credential_source,
     instructions=(
@@ -70,23 +69,3 @@ async def describe_as_text(request: Request) -> PlainTextResponse:
     Returns the server's description as plain text, for agents and command-line clients.
     """
     return PlainTextResponse(get_description(request))
-
-
-@app.custom_route(PROTECTED_RESOURCE_METADATA_PATH, methods=["GET"])
-@app.custom_route(f"{PROTECTED_RESOURCE_METADATA_PATH}{app.settings.streamable_http_path}", methods=["GET"])
-async def describe_sign_in(request: Request) -> Response:
-    """
-    Returns the protected resource metadata (RFC 9728): the MCP address and the server that signs users in for it,
-    which is how an MCP client finds where to sign in with OAuth. Not found if the server takes no access tokens.
-    """
-    if not credential_source.authorization_servers:
-        return PlainTextResponse("Not Found", status_code=404)
-    return JSONResponse(
-        {
-            "resource": str(request.url.replace(path=app.settings.streamable_http_path, query="")),
-            "authorization_servers": credential_source.authorization_servers,
-            "scopes_supported": SIGN_IN_SCOPES,
-            "bearer_methods_supported": ["header"],
-            "resource_name": "Mat3ra",
-        }
-    )

@@ -7,16 +7,19 @@ from mcp.types import ContentBlock
 from starlette.applications import Starlette
 
 from .credentials.source import CredentialSource
-from .credentials.utils import is_rejected_by_platform
+from .credentials.utils import PROTECTED_RESOURCE_METADATA_PATH, SIGN_IN_SCOPES, is_rejected_by_platform
 from .middleware import SignInRequiredMiddleware
 
 
-class Application(FastMCP):
+class Mat3raServer(FastMCP):
     """
     The MCP server, which tells its credential source when the platform rejects the credentials of a tool call.
     """
 
     def __init__(self, *args: Any, credential_source: CredentialSource, **kwargs: Any):
+        """
+        Takes the arguments of FastMCP, and the source of the credentials its tools act with.
+        """
         super().__init__(*args, **kwargs)
         self.credential_source = credential_source
 
@@ -36,5 +39,7 @@ class Application(FastMCP):
         Returns the HTTP app, which answers 401 to a request that has to sign in.
         """
         http_app = super().streamable_http_app()
-        http_app.add_middleware(SignInRequiredMiddleware)
+        http_app.add_middleware(
+            SignInRequiredMiddleware, metadata_path=PROTECTED_RESOURCE_METADATA_PATH, scopes=SIGN_IN_SCOPES
+        )
         return http_app
