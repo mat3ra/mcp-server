@@ -15,8 +15,8 @@ from mat3ra.api_client.mcp import get_tools
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
-from mat3ra.mcp_server.mat3ra_server import Mat3raServer
 from mat3ra.mcp_server.middleware import SignInRequiredMiddleware
+from mat3ra.mcp_server.server import Server
 from mat3ra.mcp_server.credentials.utils import (
     ACCOUNT_ID_HEADER,
     AUTH_TOKEN_HEADER,
@@ -101,7 +101,7 @@ def hosted_http_client():
     HTTP client of a server that offers the account tools the way the hosted server does: stateless, one POST per call.
     """
     credential_source = RequestHeaderCredentialSource()
-    hosted_app = Mat3raServer("mat3ra", credential_source=credential_source, stateless_http=True, json_response=True)
+    hosted_app = Server("mat3ra", credential_source=credential_source, stateless_http=True, json_response=True)
     for tool in get_tools(credential_source.get_api_client):
         hosted_app.add_tool(tool)
     credential_source.register_routes(hosted_app)
