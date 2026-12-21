@@ -1,13 +1,37 @@
 from collections.abc import Mapping
 
-from mat3ra.api_client import AuthContext
+from mat3ra.api_client import APIClient, AuthContext
 
 ACCOUNT_ID_HEADER = "X-Account-Id"
 AUTH_TOKEN_HEADER = "X-Auth-Token"
 AUTHORIZATION_HEADER = "Authorization"
 BEARER_PREFIX = "Bearer "
-# Set in the state of a request whose access token the platform rejected.
-SIGN_IN_REJECTED_STATE = "sign_in_rejected"
+# Set in the state of a request that has to be answered with 401: it carries no credentials, or an access token the
+# platform rejected.
+SIGN_IN_REQUIRED_STATE = "sign_in_required"
+# Where an MCP client reads which authorization server signs users in for this server (RFC 9728). Clients look for it
+# with the MCP path appended first, then without.
+PROTECTED_RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource"
+# The scopes a client requests at sign-in. The platform refuses a request that names none.
+SIGN_IN_SCOPES = ["openid", "profile", "email"]
+DEFAULT_PORT_BY_SCHEME = {"https": 443, "http": 80}
+
+
+def get_platform_url() -> str:
+    """
+    Returns the address of the platform, which is the issuer of its OIDC provider.
+    """
+    environment = APIClient.env()
+    scheme = "https" if environment.secure else "http"
+    port = "" if environment.port == DEFAULT_PORT_BY_SCHEME[scheme] else f":{environment.port}"
+    return f"{scheme}://{environment.host}{port}"
+
+
+def has_credentials(headers: Mapping[str, str]) -> bool:
+    """
+    Returns whether the headers carry any credential, complete or not.
+    """
+    return any(headers.get(name) for name in (AUTHORIZATION_HEADER, ACCOUNT_ID_HEADER, AUTH_TOKEN_HEADER))
 
 
 def get_access_token_from_headers(headers: Mapping[str, str]) -> str:

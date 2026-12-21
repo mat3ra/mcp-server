@@ -14,7 +14,13 @@ from mat3ra.mcp_server.application import Application
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
-from mat3ra.mcp_server.credentials.utils import ACCOUNT_ID_HEADER, AUTH_TOKEN_HEADER, AUTHORIZATION_HEADER
+from mat3ra.mcp_server.credentials.utils import (
+    ACCOUNT_ID_HEADER,
+    AUTH_TOKEN_HEADER,
+    AUTHORIZATION_HEADER,
+    PROTECTED_RESOURCE_METADATA_PATH,
+    SIGN_IN_SCOPES,
+)
 from mcp.server.lowlevel.server import request_ctx
 from mcp.shared.context import RequestContext
 from starlette.testclient import TestClient
@@ -187,12 +193,33 @@ def test_platform_error_status(case, hosted_http_client, platform):
 
 @pytest.mark.parametrize("headers", INCOMPLETE_HEADERS_CASES)
 def test_incomplete_headers(headers, hosted_http_client, platform):
-    result = call_tool(hosted_http_client, headers, JOBS_GET_CALL)
+    response = post_tool_call(hosted_http_client, headers, JOBS_GET_CALL)
+    result = response.json()["result"]
 
+    # Without any credential the client is told to sign in; an incomplete one is for its owner to fix.
+    assert response.status_code == (200 if headers else 401)
     message = result["content"][0]["text"]
     assert result["isError"]
     assert ACCOUNT_ID_HEADER in message and AUTH_TOKEN_HEADER in message and AUTHORIZATION_HEADER in message
     assert pop_platform_credentials(platform) == []
+
+
+def test_sign_in_challenge(hosted_http_client, platform):
+    response = post_tool_call(hosted_http_client, {}, JOBS_GET_CALL)
+
+    challenge = response.headers["www-authenticate"]
+    assert f'resource_metadata="{SERVER_URL}{PROTECTED_RESOURCE_METADATA_PATH}/mcp"' in challenge
+    assert f'scope="{" ".join(SIGN_IN_SCOPES)}"' in challenge
+
+
+@pytest.mark.parametrize("environment", [{}, {"API_HOST": "localhost", "API_PORT": "3000", "API_SECURE": "false"}])
+def test_authorization_servers(environment, monkeypatch):
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+
+    expected = "http://localhost:3000" if environment else "https://platform.mat3ra.com"
+    assert RequestHeaderCredentialSource().authorization_servers == [expected]
+    assert EnvironmentCredentialSource().authorization_servers == []
 
 
 def test_call_without_http_request():

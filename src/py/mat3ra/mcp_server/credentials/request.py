@@ -6,9 +6,11 @@ from .utils import (
     ACCOUNT_ID_HEADER,
     AUTH_TOKEN_HEADER,
     AUTHORIZATION_HEADER,
-    SIGN_IN_REJECTED_STATE,
+    SIGN_IN_REQUIRED_STATE,
     get_access_token_from_headers,
     get_auth_context_from_headers,
+    get_platform_url,
+    has_credentials,
 )
 
 
@@ -18,16 +20,26 @@ class RequestHeaderCredentialSource(CredentialSource):
     """
 
     sign_in_instruction = (
-        f"sign-in is the {ACCOUNT_ID_HEADER} and {AUTH_TOKEN_HEADER} headers, or an {AUTHORIZATION_HEADER}: Bearer "
-        "header, that the MCP client sends; ask the user to set them if a tool reports them missing"
+        f"the MCP client signs in, with OAuth or with the {ACCOUNT_ID_HEADER} and {AUTH_TOKEN_HEADER} headers, or an "
+        f"{AUTHORIZATION_HEADER}: Bearer header; if a tool reports them missing, ask the user to connect or to set them"
     )
+
+    @property
+    def authorization_servers(self) -> list[str]:
+        """
+        The platform, whose OIDC provider issues the access tokens this server takes.
+        """
+        return [get_platform_url()]
 
     def get_api_client(self) -> APIClient:
         """
         Returns the API client of the account whose credentials the calling request carries, or raises without them.
+        A request with no credentials at all is marked for a 401 response, on which an MCP client signs the user in.
         """
         request = request_ctx.get().request
         headers = request.headers if request else {}
+        if request and not has_credentials(headers):
+            setattr(request.state, SIGN_IN_REQUIRED_STATE, True)
         environment = APIClient.env()
         return APIClient(
             host=environment.host,
@@ -44,4 +56,4 @@ class RequestHeaderCredentialSource(CredentialSource):
         """
         request = request_ctx.get().request
         if request and get_access_token_from_headers(request.headers):
-            setattr(request.state, SIGN_IN_REJECTED_STATE, True)
+            setattr(request.state, SIGN_IN_REQUIRED_STATE, True)

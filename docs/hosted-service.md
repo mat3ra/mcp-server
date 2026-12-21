@@ -65,13 +65,22 @@ configured once; an access token suits a quick check from a machine already sign
 claude mcp add --transport http mat3ra https://mcp.mat3ra.com/mcp --header "Authorization: Bearer $MAT3RA_ACCESS_TOKEN"
 ```
 
-A client that cannot send custom headers, such as a connector added in the claude.ai web app,
-cannot sign in this way. That needs the platform's sign-in page to work as an MCP authorization
-server, which it does not yet: it has no client registration, and its discovery document is served
-only under `/oidc`.
+### Or with OAuth, from Claude
 
-When the platform rejects an access token, the response has status `401`, so that the client can get a new one. The Claude
-Code plugin relies on this: Claude Code then runs the plugin's `sign_in.py` for a new header and repeats the call. A
+A client that cannot send custom headers, such as a connector added in the claude.ai web app, signs in with OAuth
+through the platform. The server tells it where:
+
+- A call of a tool that needs an account, sent with no credentials, gets status `401` and a `WWW-Authenticate` header
+  that names `/.well-known/oauth-protected-resource/mcp` and the scopes to request. Listing the tools, and the tools
+  that need no account, work without signing in.
+- That address names the MCP address and the platform as its authorization server. The platform's own discovery
+  document is at `https://platform.mat3ra.com/.well-known/oauth-authorization-server`.
+
+The client has to be one of the platform's OIDC clients, and the MCP address one of its resource servers: both are in
+the platform's app settings (`oidc.clients`, `oidc.resourceServers`). In Claude, add a custom connector with the
+address `https://mcp.mat3ra.com/mcp`, sign-in method OAuth, and that client's id and secret.
+
+A rejected access token gets `401` too, so that the client signs in again; a sign-in lasts 12 hours. An incomplete or
 rejected API token is reported in the tool's answer instead, with status `200`, because only its owner can replace it.
 
 ## 2. Why headers and not the `login` tool
@@ -238,7 +247,7 @@ stays pending.
 | Symptom | Cause |
 | --- | --- |
 | A tool answers "Set the X-Account-Id and X-Auth-Token headers" | The client sends neither an API token nor an access token, or only one of the two API token headers |
-| A tool call gets HTTP status `401` | The access token in `Authorization: Bearer` expired or is wrong; sign in again |
+| A tool call gets HTTP status `401` | The request carries no credentials, or the access token in `Authorization: Bearer` expired or is wrong; sign in |
 | A tool answers `Error 401: You must be logged in to do this` | The token was deleted, or the account id is not the one the token belongs to |
 | The first call after a while is slow | Cold start with `--min-instances 0` |
 | Workflow: "Repository variable … is not set" | Section 3 |

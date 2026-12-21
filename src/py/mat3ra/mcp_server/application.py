@@ -7,7 +7,7 @@ from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ContentBlock
 from starlette.applications import Starlette
 
-from .credentials.middleware import RejectedSignInMiddleware
+from .credentials.sign_in_required_middleware import SignInRequiredMiddleware
 from .credentials.source import CredentialSource
 
 
@@ -36,8 +36,8 @@ class Application(FastMCP):
 
     def streamable_http_app(self) -> Starlette:
         """
-        Returns the HTTP app, which answers 401 to a request whose sign-in the platform rejected.
+        Returns the HTTP app, which answers 401 to a request that has to sign in.
         """
         http_app = super().streamable_http_app()
-        http_app.add_middleware(RejectedSignInMiddleware)
+        http_app.add_middleware(SignInRequiredMiddleware)
         return http_app

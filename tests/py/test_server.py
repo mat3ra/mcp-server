@@ -6,6 +6,7 @@ from xml.etree import ElementTree
 import mat3ra.notebooks as notebooks
 import pytest
 from mat3ra.mcp_server import server
+from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
 from mat3ra.mcp_server.examples import search_examples
 from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, app
 from starlette.testclient import TestClient
@@ -80,3 +81,18 @@ def test_instructions_name_examples_the_library_has():
 
     assert paths
     assert set(paths) <= set(notebooks.TEXT_BY_PATH)
+
+
+SIGN_IN_METADATA_PATHS = ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"]
+
+
+@pytest.mark.parametrize("path", SIGN_IN_METADATA_PATHS)
+def test_describe_sign_in(path, http_client, monkeypatch):
+    assert http_client.get(path).status_code == 404
+
+    monkeypatch.setattr(server, "credential_source", RequestHeaderCredentialSource())
+    metadata = http_client.get(path).json()
+
+    assert metadata["resource"] == f"{SERVER_URL}/mcp"
+    assert metadata["authorization_servers"] == ["https://platform.mat3ra.com"]
+    assert metadata["scopes_supported"] == ["openid", "profile", "email"]
