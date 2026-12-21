@@ -1,5 +1,6 @@
 from mat3ra.api_client import APIClient
 from mcp.server.lowlevel.server import request_ctx
+from starlette.requests import Request
 
 from .source import CredentialSource
 from .utils import (
@@ -39,7 +40,7 @@ class RequestHeaderCredentialSource(CredentialSource):
         request = request_ctx.get().request
         headers = request.headers if request else {}
         if request and not has_credentials(headers):
-            setattr(request.state, SIGN_IN_REQUIRED_STATE, True)
+            self.require_sign_in(request)
         environment = APIClient.env()
         return APIClient(
             host=environment.host,
@@ -56,4 +57,11 @@ class RequestHeaderCredentialSource(CredentialSource):
         """
         request = request_ctx.get().request
         if request and get_access_token_from_headers(request.headers):
-            setattr(request.state, SIGN_IN_REQUIRED_STATE, True)
+            self.require_sign_in(request)
+
+    @staticmethod
+    def require_sign_in(request: Request) -> None:
+        """
+        Marks the request for a 401 response.
+        """
+        setattr(request.state, SIGN_IN_REQUIRED_STATE, True)

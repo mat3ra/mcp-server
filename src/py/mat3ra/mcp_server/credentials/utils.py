@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 
+import requests
 from mat3ra.api_client import APIClient, AuthContext
 
 ACCOUNT_ID_HEADER = "X-Account-Id"
@@ -25,6 +26,15 @@ def get_platform_url() -> str:
     scheme = "https" if environment.secure else "http"
     port = "" if environment.port == DEFAULT_PORT_BY_SCHEME[scheme] else f":{environment.port}"
     return f"{scheme}://{environment.host}{port}"
+
+
+def is_rejected_by_platform(error: BaseException | None) -> bool:
+    """
+    Returns whether the error is the platform's answer that the credentials of a request are not valid.
+    """
+    # A response with an error status is falsy, so it is compared with None.
+    is_platform_answer = isinstance(error, requests.HTTPError) and error.response is not None
+    return is_platform_answer and error.response.status_code == requests.codes.unauthorized
 
 
 def has_credentials(headers: Mapping[str, str]) -> bool:

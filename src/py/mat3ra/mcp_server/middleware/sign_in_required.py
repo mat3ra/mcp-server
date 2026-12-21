@@ -1,7 +1,9 @@
+from functools import partial
+
 from starlette.datastructures import URL, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .utils import PROTECTED_RESOURCE_METADATA_PATH, SIGN_IN_REQUIRED_STATE, SIGN_IN_SCOPES
+from ..credentials.utils import PROTECTED_RESOURCE_METADATA_PATH, SIGN_IN_REQUIRED_STATE, SIGN_IN_SCOPES
 
 UNAUTHORIZED_STATUS = 401
 
@@ -20,15 +22,18 @@ class SignInRequiredMiddleware:
             await self.app(scope, receive, send)
             return
 
-        state = scope.setdefault("state", {})
+        # The state the app's request objects share: the credential source marks the request in it.
+        scope.setdefault("state", {})
+        await self.app(scope, receive, partial(self.send_message, scope, send))
 
-        async def send_with_status(message: Message) -> None:
-            if message["type"] == "http.response.start" and state.get(SIGN_IN_REQUIRED_STATE):
-                message["status"] = UNAUTHORIZED_STATUS
-                MutableHeaders(scope=message)["WWW-Authenticate"] = self.get_challenge(scope)
-            await send(message)
-
-        await self.app(scope, receive, send_with_status)
+    async def send_message(self, scope: Scope, send: Send, message: Message) -> None:
+        """
+        Sends the message of the response, its start with status 401 and the challenge if the request has to sign in.
+        """
+        if message["type"] == "http.response.start" and scope["state"].get(SIGN_IN_REQUIRED_STATE):
+            message["status"] = UNAUTHORIZED_STATUS
+            MutableHeaders(scope=message)["WWW-Authenticate"] = self.get_challenge(scope)
+        await send(message)
 
     @staticmethod
     def get_challenge(scope: Scope) -> str:

@@ -13,6 +13,7 @@ from starlette.testclient import TestClient
 
 SERVER_URL = "http://localhost:8000"
 DOCUMENTATION_URL = "https://docs.example.com/mcp-server/"
+SIGN_IN_METADATA_PATHS = ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"]
 
 
 @pytest.fixture(scope="module")
@@ -81,9 +82,6 @@ def test_instructions_name_examples_the_library_has():
 
     assert paths
     assert set(paths) <= set(notebooks.TEXT_BY_PATH)
-
-
-SIGN_IN_METADATA_PATHS = ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"]
 
 
 @pytest.mark.parametrize("path", SIGN_IN_METADATA_PATHS)

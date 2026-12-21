@@ -1,14 +1,14 @@
 from collections.abc import Sequence
 from typing import Any
 
-import requests
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ContentBlock
 from starlette.applications import Starlette
 
-from .credentials.sign_in_required_middleware import SignInRequiredMiddleware
 from .credentials.source import CredentialSource
+from .credentials.utils import is_rejected_by_platform
+from .middleware import SignInRequiredMiddleware
 
 
 class Application(FastMCP):
@@ -27,11 +27,8 @@ class Application(FastMCP):
         try:
             return await super().call_tool(name, arguments)
         except ToolError as error:
-            cause = error.__cause__
-            # A response with an error status is falsy, so it is compared with None.
-            if isinstance(cause, requests.HTTPError) and cause.response is not None:
-                if cause.response.status_code == requests.codes.unauthorized:
-                    self.credential_source.handle_rejected_credentials()
+            if is_rejected_by_platform(error.__cause__):
+                self.credential_source.handle_rejected_credentials()
             raise
 
     def streamable_http_app(self) -> Starlette:

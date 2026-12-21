@@ -71,6 +71,13 @@ PLATFORM_ERROR_CASES = [
     {"headers": ACCESS_TOKEN_HEADERS, "platform_status": 404, "status": 200},
     {"headers": API_TOKEN_HEADERS, "platform_status": 401, "status": 200},
 ]
+AUTHORIZATION_SERVER_CASES = [
+    {"environment": {}, "authorization_server": "https://platform.mat3ra.com"},
+    {
+        "environment": {"API_HOST": "localhost", "API_PORT": "3000", "API_SECURE": "false"},
+        "authorization_server": "http://localhost:3000",
+    },
+]
 TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in get_tools(None)} | {"search_examples", "read_examples"}
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy
@@ -212,13 +219,12 @@ def test_sign_in_challenge(hosted_http_client, platform):
     assert f'scope="{" ".join(SIGN_IN_SCOPES)}"' in challenge
 
 
-@pytest.mark.parametrize("environment", [{}, {"API_HOST": "localhost", "API_PORT": "3000", "API_SECURE": "false"}])
-def test_authorization_servers(environment, monkeypatch):
-    for name, value in environment.items():
+@pytest.mark.parametrize("case", AUTHORIZATION_SERVER_CASES)
+def test_authorization_servers(case, monkeypatch):
+    for name, value in case["environment"].items():
         monkeypatch.setenv(name, value)
 
-    expected = "http://localhost:3000" if environment else "https://platform.mat3ra.com"
-    assert RequestHeaderCredentialSource().authorization_servers == [expected]
+    assert RequestHeaderCredentialSource().authorization_servers == [case["authorization_server"]]
     assert EnvironmentCredentialSource().authorization_servers == []
 
 
