@@ -17,6 +17,17 @@ class CredentialSource(ABC):
         Returns the API client the current tool call acts with.
         """
 
+    def handle_rejected_credentials(self) -> None:
+        """
+        Called when the platform rejects the credentials of the current tool call; does nothing unless the source can act
+        on it.
+        """
+
+    def register_routes(self, app: FastMCP) -> None:
+        """
+        Registers on the server the addresses a client reads to sign in; none unless the source has one.
+        """
+
     def register_tools(self, app: FastMCP) -> None:
         """
         Registers on the server the tools a caller signs in with; none unless the source has one.
