@@ -2,7 +2,7 @@
     "hooks": {
         "PreToolUse": [
             {
-                "matcher": "mcp__plugin_mat3ra_mat3ra__jobs_submit",
+                "matcher": "mcp__plugin_mat3ra_platform__jobs_submit",
                 "hooks": [
                     {
                         "type": "command",

@@ -1,6 +1,6 @@
 {
     "mcpServers": {
-        "mat3ra": {
+        "platform": {
             "type": "http",
             "url": "https://mcp.mat3ra.com/mcp"
         }
