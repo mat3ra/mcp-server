@@ -1,6 +1,20 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform.
+MCP server for the Mat3ra platform, and the Claude plugin `mat3ra` that connects to it.
+
+## What it can do in your account
+
+The server acts on the Mat3ra account you sign in with. Its tools can:
+
+- **Read**: list and get materials, workflows, jobs, projects and clusters; read a job's files, properties and charge;
+  search the Mat3ra bank and the worked examples.
+- **Create**: create, copy and import materials and workflows; create jobs and sets.
+- **Change**: update materials, workflows and jobs; move materials and jobs into sets.
+- **Delete**: delete a material. Deleting is permanent.
+- **Spend money**: submit a job, which starts a run charged to your account, and terminate a running job.
+
+It cannot send messages, publish anything outside your account, or change who has access to it. Claude asks you before
+every tool that is not read-only.
 
 ## Install
 
@@ -39,7 +53,8 @@ claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ## Claude Code plugin
 
 The plugin `mat3ra` connects Claude to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to install
-besides the plugin.
+besides the plugin. Through it Claude can read, create, change and delete entities in your Mat3ra account and submit
+paid jobs, as listed under [What it can do in your account](#what-it-can-do-in-your-account).
 
 ```bash
 claude plugin marketplace add mat3ra/mcp-server
