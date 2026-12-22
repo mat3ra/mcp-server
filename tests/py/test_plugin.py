@@ -10,6 +10,22 @@ GEMINI_MANIFEST_PATH = REPOSITORY_PATH / "gemini-extension.json"
 SERVERS_PATH = REPOSITORY_PATH / ".mcp.json"
 # The tool the plugin's hook asks about before a client runs it.
 ASKED_TOOL_NAME = "jobs_submit"
+# What the Antigravity manifest repeats from the Claude one, which is where each is defined.
+ANTIGRAVITY_SHARED_FIELD_NAMES = ("name", "displayName", "version", "description", "homepage", "repository", "license")
+ANTIGRAVITY_SHARED_AUTHOR_FIELD_NAMES = ("name", "email")
+GEMINI_SHARED_FIELD_NAMES = ("name", "version", "description")
+HOOK_COMMAND_PREFIX = "echo '"
+HOOK_COMMAND_SUFFIX = "'"
+
+
+def read_hook_output(hook_entry: dict) -> dict:
+    """
+    The JSON a hook entry's only command prints, which is what the client reads as the hook's answer.
+    """
+    (hook,) = hook_entry["hooks"]
+    command = hook["command"]
+    assert command.startswith(HOOK_COMMAND_PREFIX) and command.endswith(HOOK_COMMAND_SUFFIX)
+    return json.loads(command[len(HOOK_COMMAND_PREFIX) : -len(HOOK_COMMAND_SUFFIX)])
 
 
 def test_hook_matches_the_tool_of_the_plugin_server():
@@ -57,12 +73,40 @@ def test_gemini_extension_matches_hosted_server():
     assert gemini_servers[server_name]["httpUrl"] == canonical_servers[server_name]["url"]
 
 
-def test_all_plugin_manifests_share_name_and_version():
+def test_antigravity_manifest_repeats_the_claude_manifest():
     """
-    The Claude, Antigravity, and Gemini CLI manifests declare the same plugin name and version.
+    What the Antigravity manifest shares with the Claude one is the same in both, icon included.
     """
-    manifests = [
-        json.loads(path.read_text()) for path in (PLUGIN_MANIFEST_PATH, ANTIGRAVITY_MANIFEST_PATH, GEMINI_MANIFEST_PATH)
-    ]
-    assert len({manifest["name"] for manifest in manifests}) == 1
-    assert len({manifest["version"] for manifest in manifests}) == 1
+    claude_manifest = json.loads(PLUGIN_MANIFEST_PATH.read_text())
+    antigravity_manifest = json.loads(ANTIGRAVITY_MANIFEST_PATH.read_text())
+
+    for field_name in ANTIGRAVITY_SHARED_FIELD_NAMES:
+        assert antigravity_manifest[field_name] == claude_manifest[field_name], field_name
+    for field_name in ANTIGRAVITY_SHARED_AUTHOR_FIELD_NAMES:
+        assert antigravity_manifest["author"][field_name] == claude_manifest["author"][field_name], field_name
+    assert (REPOSITORY_PATH / antigravity_manifest["logo"]) == (REPOSITORY_PATH / claude_manifest["icon"])
+
+
+def test_gemini_manifest_repeats_the_claude_manifest():
+    """
+    What the Gemini CLI manifest shares with the Claude one is the same in both.
+    """
+    claude_manifest = json.loads(PLUGIN_MANIFEST_PATH.read_text())
+    gemini_manifest = json.loads(GEMINI_MANIFEST_PATH.read_text())
+
+    for field_name in GEMINI_SHARED_FIELD_NAMES:
+        assert gemini_manifest[field_name] == claude_manifest[field_name], field_name
+
+
+def test_antigravity_hook_gives_the_reason_of_the_claude_hook():
+    """
+    Both hooks ask before a job is submitted, and tell the user the same reason.
+    """
+    claude_manifest = json.loads(PLUGIN_MANIFEST_PATH.read_text())
+    claude_hooks = json.loads((REPOSITORY_PATH / claude_manifest["hooks"]).read_text())
+    (claude_hook_entry,) = claude_hooks["hooks"]["PreToolUse"]
+    (antigravity_hook_group,) = json.loads(ANTIGRAVITY_HOOKS_PATH.read_text()).values()
+    (antigravity_hook_entry,) = antigravity_hook_group["PreToolUse"]
+
+    claude_reason = read_hook_output(claude_hook_entry)["hookSpecificOutput"]["permissionDecisionReason"]
+    assert read_hook_output(antigravity_hook_entry)["reason"] == claude_reason

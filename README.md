@@ -47,7 +47,12 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 ## 4. Plugins
 
-One sub-section per AI client. Each plugin connects its client to the hosted server in [.mcp.json](.mcp.json); client-specific manifests and hooks live where each client expects them (`plugins/` for Claude, `.antigravity-plugin/` plus root `mcp_config.json` and `hooks.json` for Antigravity, and `gemini-extension.json` for Gemini CLI).
+One sub-section per AI client. Each plugin connects its client to the hosted server. Its address is defined in
+[.mcp.json](.mcp.json), which Claude reads; Antigravity and Gemini CLI cannot read that file, so
+[mcp_config.json](mcp_config.json) and [gemini-extension.json](gemini-extension.json) repeat it. The Claude manifest
+[.claude-plugin/plugin.json](.claude-plugin/plugin.json) likewise defines the name, version and description the other
+two manifests repeat, and the tests fail when a copy differs. What is specific to a client lives where it expects it:
+`plugins/` for Claude, `.antigravity-plugin/` and the root `hooks.json` for Antigravity.
 
 ### 4.1. Claude (Anthropic)
 

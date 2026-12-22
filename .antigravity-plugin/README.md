@@ -20,14 +20,8 @@ Create, modify, and delete materials, workflows, and simulation jobs on the [Mat
 
 ## Tools
 
-| Tool | Description |
-| :--- | :--- |
-| `search_examples(query)` | Search `mat3ra-notebooks` examples (structures, interfaces, defects, workflows, API patterns). No sign-in required. |
-| `read_examples(path="")` | Read an example notebook as Markdown, or list folders and `mat3ra-*` package versions. No sign-in required. |
-| `materials_*`, `bank_materials_*` | List, inspect, copy, create, update, delete, import, and organize materials and Bank entries. |
-| `workflows_*`, `bank_workflows_*` | List, inspect, copy, create, and update workflows and curated Bank workflows. |
-| `jobs_*` | Build compute configs, create jobs by IDs, inspect summaries and output files, update settings, terminate, and submit *(always prompts for confirmation)*. |
-| `properties_*`, `charges_*`, `projects_*`, `clusters_*` | List and read computed job properties, charges, projects, and available compute clusters. |
+What the tools can read, create, change and delete in your account is listed in the repository's README, under
+[What it can do in your account](https://github.com/mat3ra/mcp-server#1-what-it-can-do-in-your-account).
 
 ## Documentation
 
