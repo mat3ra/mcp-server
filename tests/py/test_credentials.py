@@ -1,5 +1,6 @@
 import asyncio
 import copy
+import functools
 import json
 import os
 import subprocess
@@ -9,9 +10,11 @@ from unittest.mock import AsyncMock, create_autospec
 
 import pytest
 import requests
+from conftest import EXAMPLE_TOOL_NAMES
 from httpx import Response
 from mat3ra.api_client.endpoints import BaseEndpoint
 from mat3ra.api_client.mcp import get_tools
+from mat3ra.mcp_server.annotations import ANNOTATIONS_BY_OPERATION_TYPE
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
@@ -84,13 +87,21 @@ PLATFORM_URL_CASES = [
 ]
 MCP_PATH = "/mcp"
 SIGN_IN_METADATA_PATHS = [PROTECTED_RESOURCE_METADATA_PATH, f"{PROTECTED_RESOURCE_METADATA_PATH}{MCP_PATH}"]
-TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in get_tools(None)} | {"search_examples", "read_examples"}
+API_CLIENT_TOOLS = get_tools(None)
+# Tools pinned by name, so that a wrong mapping of operation types fails: whether each only reads, and is destructive.
+PINNED_TOOL_HINTS = {
+    "materials_list": (True, False),
+    "materials_copy": (False, False),
+    "jobs_submit": (False, True),
+    "materials_delete": (False, True),
+}
+TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in API_CLIENT_TOOLS} | EXAMPLE_TOOL_NAMES
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy
 from mat3ra.mcp_server.server import app
 app.run = lambda transport: None
 runpy.run_module("mat3ra.mcp_server")
-tools = [tool.name for tool in asyncio.run(app.list_tools())]
+tools = [tool.model_dump() for tool in asyncio.run(app.list_tools())]
 print(json.dumps({"tools": tools, "instructions": app.instructions}))
 """
 
@@ -102,8 +113,7 @@ def hosted_http_client():
     """
     credential_source = RequestHeaderCredentialSource()
     hosted_app = Server("mat3ra", credential_source=credential_source, stateless_http=True, json_response=True)
-    for tool in get_tools(credential_source.get_api_client):
-        hosted_app.add_tool(tool)
+    hosted_app.add_platform_tools()
     credential_source.register_routes(hosted_app)
     with TestClient(hosted_app.streamable_http_app(), base_url=SERVER_URL) as http_client:
         yield http_client
@@ -275,14 +285,42 @@ def test_call_without_http_request():
         request_ctx.reset(context)
 
 
-@pytest.mark.parametrize("case", CREDENTIAL_SOURCE_CASES)
-def test_server_tools_and_instructions(case):
-    environment = {**os.environ, CREDENTIAL_SOURCE_ENV_VAR: case["name"], "PYTHONPATH": os.pathsep.join(sys.path)}
-
+@functools.cache
+def get_server_summary(credential_source_name: str) -> dict:
+    """
+    Returns the tools and the instructions of a server started with the credential source.
+    """
+    environment = {
+        **os.environ,
+        CREDENTIAL_SOURCE_ENV_VAR: credential_source_name,
+        "PYTHONPATH": os.pathsep.join(sys.path),
+    }
     output = subprocess.run(
         [sys.executable, "-c", SERVER_SUMMARY_SCRIPT], env=environment, capture_output=True, text=True, check=True
     ).stdout
-    summary = json.loads(output.splitlines()[-1])
+    return json.loads(output.splitlines()[-1])
 
-    assert set(summary["tools"]) == TOOLS_OF_EVERY_SOURCE | case["sign_in_tools"]
+
+@pytest.mark.parametrize("case", CREDENTIAL_SOURCE_CASES)
+def test_server_tools_and_instructions(case):
+    summary = get_server_summary(case["name"])
+
+    assert {tool["name"] for tool in summary["tools"]} == TOOLS_OF_EVERY_SOURCE | case["sign_in_tools"]
     assert case["class"].sign_in_instruction in summary["instructions"]
+
+
+@pytest.mark.parametrize("case", CREDENTIAL_SOURCE_CASES)
+def test_server_tools_say_what_they_do(case):
+    summary = get_server_summary(case["name"])
+    hints_by_name = {tool["name"]: tool["annotations"] for tool in summary["tools"]}
+
+    assert all(tool["title"] for tool in summary["tools"])
+    assert all(hints["readOnlyHint"] is not None for hints in hints_by_name.values())
+    for tool in API_CLIENT_TOOLS:
+        assert hints_by_name[tool.__name__] == ANNOTATIONS_BY_OPERATION_TYPE[tool.operation_type].model_dump()
+    for name, (is_read_only, is_destructive) in PINNED_TOOL_HINTS.items():
+        assert (hints_by_name[name]["readOnlyHint"], hints_by_name[name]["destructiveHint"]) == (
+            is_read_only,
+            is_destructive,
+        )
+    assert all(hints_by_name[name]["readOnlyHint"] for name in EXAMPLE_TOOL_NAMES)

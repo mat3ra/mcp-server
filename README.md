@@ -59,6 +59,9 @@ question before `jobs_submit` becomes a refusal, so it does not run without a pe
 The Claude apps and Cowork sign in as the platform's OIDC client `claude`. Claude Code names itself by its own
 metadata document, which the platform accepts (app settings, `oidc.clientIdMetadataDocumentUrls`).
 
+Every tool says whether it only reads or can change something, so a client such as Claude can ask you before running
+those that create, copy, import, change, delete, submit or terminate, and run the ones that only read without asking.
+
 ## Run as a local server
 
 ```bash
