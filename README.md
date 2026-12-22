@@ -11,7 +11,8 @@ The server acts on the Mat3ra account you sign in with. Its tools can:
 - **Create**: create, copy and import materials and workflows; create jobs and sets.
 - **Change**: update materials, workflows and jobs; move materials and jobs into sets.
 - **Delete**: delete a material. Deleting is permanent.
-- **Spend money**: submit a job, which starts a run charged to your account, and terminate a running job.
+- **Spend credits**: submit a job, which starts a run charged to your account's platform credits, and terminate a
+  running job. Credits may be purchased or granted, so a run does not always cost money.
 
 It cannot send messages, publish anything outside your account, or change who has access to it. Claude asks you before
 every tool that is not read-only.
@@ -54,7 +55,7 @@ claude mcp add mat3ra -- python -m mat3ra.mcp_server
 
 The plugin `mat3ra` connects Claude to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to install
 besides the plugin. Through it Claude can read, create, change and delete entities in your Mat3ra account and submit
-paid jobs, as listed under [What it can do in your account](#what-it-can-do-in-your-account).
+jobs that use its credits, as listed under [What it can do in your account](#what-it-can-do-in-your-account).
 
 ```bash
 claude plugin marketplace add mat3ra/mcp-server
@@ -68,7 +69,7 @@ First use: ask "List my Mat3ra projects." The first tool that needs your account
 sign-in page opens in your browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
 
 Claude asks before every tool that does more than read (see below). The plugin adds its own question before
-`jobs_submit`, since submitting starts a paid run, and that one is asked even where you have allowed the tool. In plain
+`jobs_submit`, since submitting spends credits, and that one is asked even where you have allowed the tool. In plain
 `claude -p` it becomes a refusal, so a job is not submitted without a person.
 
 The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to `mcp.mat3ra.com`,
