@@ -6,6 +6,7 @@
     "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
     "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
     "repository": "https://github.com/mat3ra/mcp-server",
+    "privacyPolicyUrl": "https://docs.mat3ra.com/site-policy/privacy-statement/",
     "license": "Apache-2.0",
     "icon": "./assets/icon.png",
     "mcpServers": "./plugins/claude/mcp_config.json",
