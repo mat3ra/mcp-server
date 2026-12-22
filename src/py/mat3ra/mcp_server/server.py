@@ -5,6 +5,7 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
+from mat3ra.api_client.mcp import get_tools
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import AnyFunction, ContentBlock, ToolAnnotations
@@ -16,7 +17,6 @@ from .credentials import credential_source
 from .credentials.source import CredentialSource
 from .credentials.utils import PROTECTED_RESOURCE_METADATA_PATH, SIGN_IN_SCOPES, is_rejected_by_platform
 from .middleware import SignInRequiredMiddleware
-from .utils import get_tool_annotations, get_tool_title
 
 DOCUMENTATION_URL_ENV_VAR = "MAT3RA_MCP_DOCUMENTATION_URL"
 # Where a browser that opens the server's address is sent. Unset, the server shows its own page instead.
@@ -45,7 +45,7 @@ class Server(FastMCP):
 
     def add_tool(
         self,
-        fn: AnyFunction,
+        function: AnyFunction,
         name: str | None = None,
         title: str | None = None,
         description: str | None = None,
@@ -53,18 +53,21 @@ class Server(FastMCP):
         **options: Any,
     ) -> None:
         """
-        Adds the tool, with a title and with whether it only reads or also writes, both told by its name unless given.
-        Clients show the title, and ask the user before a tool that writes.
+        Adds the tool; raises if it has no title, or does not say whether it only reads. Clients show the title to a
+        person, and ask before running a tool that does not only read, so neither is left to a default.
         """
-        tool_name = name or fn.__name__
-        super().add_tool(
-            fn,
-            name=name,
-            title=title or get_tool_title(tool_name),
-            description=description,
-            annotations=annotations or get_tool_annotations(tool_name),
-            **options,
-        )
+        if not title or annotations is None or annotations.readOnlyHint is None:
+            raise ValueError(f"The tool '{name or function.__name__}' needs a title and a readOnlyHint.")
+        super().add_tool(function, name=name, title=title, description=description, annotations=annotations, **options)
+
+    def add_platform_tools(self) -> None:
+        """
+        Adds the tools of api-client, which act on the platform with the credentials of the credential source. Each
+        comes with its title and with whether it only reads, adds, or changes something.
+        """
+        for tool in get_tools(self.credential_source.get_api_client):
+            hints = ToolAnnotations(readOnlyHint=tool.is_read_only, destructiveHint=tool.is_destructive)
+            self.add_tool(tool, title=tool.title, annotations=hints)
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Sequence[ContentBlock] | dict[str, Any]:
         """

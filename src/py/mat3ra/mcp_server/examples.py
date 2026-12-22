@@ -1,12 +1,15 @@
 import mat3ra.notebooks as notebooks
+from mcp.types import ToolAnnotations
 
 from .server import app
 from .utils import get_folder_listing, get_source_line
 
 SEARCH_ROW_LIMIT = 10
+# The example tools read the files this server carries and change nothing.
+READING = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 
 
-@app.tool()
+@app.tool(title="Search the examples", annotations=READING)
 def search_examples(query: str) -> str:
     """
     Searches the example files this server carries for those whose path or text holds any word of query; returns
@@ -22,7 +25,7 @@ def search_examples(query: str) -> str:
     return "\n".join(rows)
 
 
-@app.tool()
+@app.tool(title="Read the examples", annotations=READING)
 def read_examples(path: str = "") -> str:
     """
     Reads the example files this server carries: a file returns its text, a folder lists its sub-folders and files;

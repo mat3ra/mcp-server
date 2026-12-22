@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, create_autospec
 
 import pytest
 import requests
+from conftest import EXAMPLE_TOOL_NAMES
 from httpx import Response
 from mat3ra.api_client.endpoints import BaseEndpoint
 from mat3ra.api_client.mcp import get_tools
@@ -84,7 +85,8 @@ PLATFORM_URL_CASES = [
 ]
 MCP_PATH = "/mcp"
 SIGN_IN_METADATA_PATHS = [PROTECTED_RESOURCE_METADATA_PATH, f"{PROTECTED_RESOURCE_METADATA_PATH}{MCP_PATH}"]
-TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in get_tools(None)} | {"search_examples", "read_examples"}
+API_CLIENT_TOOLS = get_tools(None)
+TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in API_CLIENT_TOOLS} | EXAMPLE_TOOL_NAMES
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy
 from mat3ra.mcp_server.server import app
@@ -102,8 +104,7 @@ def hosted_http_client():
     """
     credential_source = RequestHeaderCredentialSource()
     hosted_app = Server("mat3ra", credential_source=credential_source, stateless_http=True, json_response=True)
-    for tool in get_tools(credential_source.get_api_client):
-        hosted_app.add_tool(tool)
+    hosted_app.add_platform_tools()
     credential_source.register_routes(hosted_app)
     with TestClient(hosted_app.streamable_http_app(), base_url=SERVER_URL) as http_client:
         yield http_client
@@ -275,18 +276,37 @@ def test_call_without_http_request():
         request_ctx.reset(context)
 
 
-@pytest.mark.parametrize("case", CREDENTIAL_SOURCE_CASES)
-def test_server_tools_and_instructions(case):
-    environment = {**os.environ, CREDENTIAL_SOURCE_ENV_VAR: case["name"], "PYTHONPATH": os.pathsep.join(sys.path)}
-
+def get_server_summary(credential_source_name: str) -> dict:
+    """
+    Returns the tools and the instructions of a server started with the credential source.
+    """
+    environment = {
+        **os.environ,
+        CREDENTIAL_SOURCE_ENV_VAR: credential_source_name,
+        "PYTHONPATH": os.pathsep.join(sys.path),
+    }
     output = subprocess.run(
         [sys.executable, "-c", SERVER_SUMMARY_SCRIPT], env=environment, capture_output=True, text=True, check=True
     ).stdout
-    summary = json.loads(output.splitlines()[-1])
+    return json.loads(output.splitlines()[-1])
+
+
+@pytest.mark.parametrize("case", CREDENTIAL_SOURCE_CASES)
+def test_server_tools_and_instructions(case):
+    summary = get_server_summary(case["name"])
 
     assert {tool["name"] for tool in summary["tools"]} == TOOLS_OF_EVERY_SOURCE | case["sign_in_tools"]
-    # What the directory of connectors asks of every tool: a title, and whether it only reads or also writes.
-    for tool in summary["tools"]:
-        assert tool["title"]
-        assert tool["annotations"]["readOnlyHint"] != tool["annotations"]["destructiveHint"]
     assert case["class"].sign_in_instruction in summary["instructions"]
+
+
+@pytest.mark.parametrize("case", CREDENTIAL_SOURCE_CASES)
+def test_server_tools_say_what_they_do(case):
+    summary = get_server_summary(case["name"])
+    hints_by_name = {tool["name"]: tool["annotations"] for tool in summary["tools"]}
+
+    assert all(tool["title"] for tool in summary["tools"])
+    assert all(hints["readOnlyHint"] is not None for hints in hints_by_name.values())
+    for tool in API_CLIENT_TOOLS:
+        assert hints_by_name[tool.__name__]["readOnlyHint"] == tool.is_read_only
+        assert hints_by_name[tool.__name__]["destructiveHint"] == tool.is_destructive
+    assert all(hints_by_name[name]["readOnlyHint"] for name in EXAMPLE_TOOL_NAMES)

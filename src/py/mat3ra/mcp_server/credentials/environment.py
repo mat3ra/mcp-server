@@ -1,6 +1,7 @@
 from mat3ra.api_client import APIClient
 from mat3ra.api_client.tools.auth import login
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from .source import CredentialSource
 
@@ -22,4 +23,9 @@ class EnvironmentCredentialSource(CredentialSource):
         """
         Registers the login tool on the server.
         """
-        app.add_tool(login)
+        # Signing in saves a login on this machine: it changes nothing on the platform.
+        app.add_tool(
+            login,
+            title="Sign in to Mat3ra",
+            annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+        )
