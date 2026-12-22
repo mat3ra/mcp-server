@@ -12,7 +12,7 @@ import requests
 from conftest import EXAMPLE_TOOL_NAMES
 from httpx import Response
 from mat3ra.api_client.endpoints import BaseEndpoint
-from mat3ra.api_client.mcp import get_tools
+from mat3ra.api_client.mcp import CREATE, DELETE, READ, UPDATE, get_tools
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
@@ -85,7 +85,15 @@ PLATFORM_URL_CASES = [
 ]
 MCP_PATH = "/mcp"
 SIGN_IN_METADATA_PATHS = [PROTECTED_RESOURCE_METADATA_PATH, f"{PROTECTED_RESOURCE_METADATA_PATH}{MCP_PATH}"]
+NO_OTHER_HINTS = {"title": None, "idempotentHint": None, "openWorldHint": None}
 API_CLIENT_TOOLS = get_tools(None)
+# The hints MCP clients get, by the operation type api-client gives a tool.
+HINTS_BY_OPERATION_TYPE = {
+    CREATE: {**NO_OTHER_HINTS, "readOnlyHint": False, "destructiveHint": False},
+    READ: {**NO_OTHER_HINTS, "readOnlyHint": True, "destructiveHint": False},
+    UPDATE: {**NO_OTHER_HINTS, "readOnlyHint": False, "destructiveHint": True},
+    DELETE: {**NO_OTHER_HINTS, "readOnlyHint": False, "destructiveHint": True},
+}
 TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in API_CLIENT_TOOLS} | EXAMPLE_TOOL_NAMES
 SERVER_SUMMARY_SCRIPT = """
 import asyncio, json, runpy
@@ -307,6 +315,5 @@ def test_server_tools_say_what_they_do(case):
     assert all(tool["title"] for tool in summary["tools"])
     assert all(hints["readOnlyHint"] is not None for hints in hints_by_name.values())
     for tool in API_CLIENT_TOOLS:
-        assert hints_by_name[tool.__name__]["readOnlyHint"] == tool.is_read_only
-        assert hints_by_name[tool.__name__]["destructiveHint"] == tool.is_destructive
+        assert hints_by_name[tool.__name__] == HINTS_BY_OPERATION_TYPE[tool.operation_type]
     assert all(hints_by_name[name]["readOnlyHint"] for name in EXAMPLE_TOOL_NAMES)

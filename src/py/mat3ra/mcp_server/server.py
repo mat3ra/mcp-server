@@ -5,7 +5,7 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-from mat3ra.api_client.mcp import get_tools
+from mat3ra.api_client.mcp import CREATE, DELETE, READ, UPDATE, get_tools
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import AnyFunction, ContentBlock, ToolAnnotations
@@ -63,11 +63,10 @@ class Server(FastMCP):
     def add_platform_tools(self) -> None:
         """
         Adds the tools of api-client, which act on the platform with the credentials of the credential source. Each
-        comes with its title and with whether it only reads, adds, or changes something.
+        comes with its title and with the hints of its operation type.
         """
         for tool in get_tools(self.credential_source.get_api_client):
-            hints = ToolAnnotations(readOnlyHint=tool.is_read_only, destructiveHint=tool.is_destructive)
-            self.add_tool(tool, title=tool.title, annotations=hints)
+            self.add_tool(tool, title=tool.title, annotations=ANNOTATIONS_BY_OPERATION_TYPE[tool.operation_type])
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Sequence[ContentBlock] | dict[str, Any]:
         """
@@ -90,6 +89,15 @@ class Server(FastMCP):
         )
         return http_app
 
+
+# What MCP clients are told of a tool, by what it does. A client may run a read-only tool without asking; "destructive"
+# is MCP's word for a tool that can change or lose what exists, which creating does not.
+ANNOTATIONS_BY_OPERATION_TYPE = {
+    CREATE: ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    READ: ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    UPDATE: ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    DELETE: ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+}
 
 app = Server(
     "mat3ra",
