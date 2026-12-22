@@ -1,7 +1,7 @@
 {
     "name": "mat3ra",
     "displayName": "Mat3ra",
-    "version": "2026.12.22",
+    "version": "2026.12.22-0",
     "description": "Create and modify entities in the Mat3ra platform.",
     "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
     "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
