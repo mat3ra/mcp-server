@@ -56,8 +56,8 @@ The plugin runs nothing on your machine except the hook, which prints the questi
 to `mcp.mat3ra.com`, which passes them to the platform with your sign-in and stores neither. In plain `claude -p` the
 question before `jobs_submit` becomes a refusal, so it does not run without a person.
 
-Sign-in uses two OIDC clients of the platform (app settings, `oidc.clients`): `claude` for the Claude apps and Cowork,
-and `claude-code`, without a secret and with the redirect `http://localhost:8914/callback`, for Claude Code.
+The Claude apps and Cowork sign in as the platform's OIDC client `claude`. Claude Code names itself by its own
+metadata document, which the platform accepts (app settings, `oidc.clientIdMetadataDocumentUrls`).
 
 ## Run as a local server
 

@@ -2,8 +2,7 @@
     "mcpServers": {
         "mat3ra": {
             "type": "http",
-            "url": "https://mcp.mat3ra.com/mcp",
-            "oauth": { "clientId": "claude-code", "callbackPort": 8914 }
+            "url": "https://mcp.mat3ra.com/mcp"
         }
     }
 }
