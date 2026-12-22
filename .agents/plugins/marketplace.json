@@ -4,7 +4,7 @@
     "plugins": [
         {
             "name": "mat3ra",
-            "source": { "source": "local", "path": "./plugins/openai" },
+            "source": { "source": "local", "path": "./" },
             "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
             "category": "Productivity"
         }

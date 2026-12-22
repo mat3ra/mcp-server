@@ -50,10 +50,12 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout this repository
+      - &checkout-plugin
+        name: Checkout this repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Set up Node.js
+      - &setup-node
+        name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
@@ -67,51 +69,32 @@ jobs:
   validate-openai-plugin:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout this repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - *checkout-plugin
+      - *setup-node
 
-      - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-
-      - name: Install the plugin from the repository marketplace
+      - name: Install the Mat3ra plugin from this marketplace
         run: |
           npm install -g @openai/codex@0.179.0
           codex plugin marketplace add .
           installation=$(codex plugin add mat3ra@mat3ra --json)
-          installed_path=$(jq -er '.installedPath' <<< "$installation")
-          diff -r plugins/openai "$installed_path"
-          jq -e '.extensions["com.openai"].interface.displayName == "Mat3ra"' "$installed_path/plugin.json"
-          jq -e '.mcpServers.mat3ra.command == "uvx"' "$installed_path/mcp.json"
-          test -s "$installed_path/skills/run-calculation/SKILL.md"
-          test -s "$installed_path/assets/mat3ra.svg"
+          installed=$(jq -er '.installedPath' <<< "$installation")
+          for file in .codex-plugin/plugin.json .mcp.json assets/icon.png skills/run-calculation/SKILL.md; do
+            cmp "$file" "$installed/$file"
+          done
 
-      - name: Package the desktop plugin
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mat3ra-openai-desktop
-          path: plugins/openai/
-          if-no-files-found: error
-
-      - name: Assemble the hosted plugin with the same listing and skill
+      - name: Add OpenAI directory authentication metadata to the shared server
         run: |
-          # The Codex format supports OpenAI OAuth fields that the portable MCP schema rejects.
-          hosted="$RUNNER_TEMP/mat3ra-openai-hosted"
-          mkdir -p "$hosted/.codex-plugin"
-          cp -R plugins/openai/assets plugins/openai/skills plugins/openai-hosted/.mcp.json "$hosted/"
-          jq --indent 4 '
-            .interface = .extensions["com.openai"].interface |
-            .skills = "./skills/" | .mcpServers = "./.mcp.json" |
-            del(."$schema", .extensions)' plugins/openai/plugin.json > "$hosted/.codex-plugin/plugin.json"
-          jq -e '.mcpServers.mat3ra |
-            .url == "https://mcp.mat3ra.com/mcp" and
-            (.extensions["com.openai"].auth |
-              .type == "mixed" and .client.mode == "cimd" and
-              (.authorizationUrl | startswith("https://platform.mat3ra.com/")) and
-              (.tokenUrl | startswith("https://platform.mat3ra.com/")))' "$hosted/.mcp.json"
+          package="$RUNNER_TEMP/mat3ra-openai-hosted"
+          mkdir -p "$package"
+          cp -R .codex-plugin assets skills "$package/"
+          jq --indent 4 '.mcpServers[].extensions["com.openai"].auth = {
+            type: "mixed",
+            authorizationUrl: "https://platform.mat3ra.com/oidc/auth",
+            tokenUrl: "https://platform.mat3ra.com/oidc/token",
+            client: {mode: "cimd"}
+          }' .mcp.json > "$package/.mcp.json"
 
-      - name: Package the hosted plugin for OpenAI review
+      - name: Package the hosted plugin
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mat3ra-openai-hosted
