@@ -1,5 +1,6 @@
 {
     "name": "mat3ra",
+    "description": "Mat3ra plugins for Claude.",
     "owner": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
     "plugins": [
         { "name": "mat3ra", "source": "./" }

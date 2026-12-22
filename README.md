@@ -36,75 +36,53 @@ The server speaks MCP over stdio. In an MCP client configuration, e.g. `.mcp.jso
 claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ```
 
-## OpenAI plugin for ChatGPT and Codex
-
-The [Mat3ra plugin](plugins/openai) includes the MCP server configuration, the `run-calculation` skill, and
-starter prompts for materials simulations. The [Codex marketplace](.agents/plugins/marketplace.json) installs
-the local version. It runs the latest `mat3ra-mcp-server` from PyPI with `uvx`.
-
-### Install in Codex or ChatGPT desktop
-
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and make sure `uvx` is on your PATH.
-Register the marketplace with the Codex CLI and install Mat3ra.
-
-```bash
-codex plugin marketplace add mat3ra/mcp-server
-codex plugin add mat3ra@mat3ra
-```
-
-To install through the ChatGPT desktop app, run just the first command, restart the app, open the Plugins
-Directory, choose the **Mat3ra** source and select **Install**. Start a new local chat after installing.
-
-Try “Prepare a dielectric tensor and optical spectra calculation for bulk silicon.” Follow the sign-in link
-and approve the device in your browser. The skill instructs the assistant to resume automatically, show the
-job link and compute settings, and ask in chat before starting a paid run. Decline to leave the job unsubmitted.
-On approval, the assistant submits once, monitors the job and reports the results. The confirmation is a skill
-instruction. Direct MCP calls bypass this prompt.
-
-### Distribute to a workspace
-
-In **Admin → Plugins → Add → Import marketplace**, enter `https://github.com/mat3ra/mcp-server` as the
-source, leave **Path** empty and select the Git ref to distribute. After import, configure access and
-installation in the workspace. See [GitHub marketplace sync](https://learn.chatgpt.com/docs/enterprise/plugin-management).
-The desktop package requires local execution. Each successful plugin check also produces a
-`mat3ra-openai-desktop` ZIP in the GitHub Actions run.
-
-### Hosted package for ChatGPT on the web
-
-For browser-only sessions, download the **mat3ra-openai-hosted** ZIP from the same Actions run. It includes
-the desktop listing, icon and skill with a [remote MCP configuration](plugins/openai-hosted/.mcp.json)
-for `https://mcp.mat3ra.com/mcp`. Public example tools work anonymously. Account tools use OAuth with
-Client ID Metadata Documents (CIMD), as advertised by
-[Mat3ra's discovery endpoint](https://platform.mat3ra.com/.well-known/oauth-authorization-server).
-The ZIP contains no credentials and requires no local Python installation.
-
-To distribute through the public directory, upload the hosted ZIP following
-[OpenAI's submission instructions](https://developers.openai.com/plugins/deploy/submission).
-Test sign-in, account access and the paid-run prompt in the draft before requesting review.
-Building the ZIP does not publish it.
-
 ## Claude Code plugin
 
-The plugin `mat3ra` runs the latest `mat3ra-mcp-server` from PyPI with `uvx` and asks before each `submit_job`,
-since submitting starts a paid run. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/) on the
-machine Claude runs on.
+The plugin `mat3ra` connects Claude to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to install
+besides the plugin.
 
 ```bash
 claude plugin marketplace add mat3ra/mcp-server
 claude plugin install mat3ra@mat3ra
 ```
 
-In Cowork, add the marketplace `mat3ra/mcp-server` in the plugin settings and install `mat3ra` from it; `uv` must be
-installed where Cowork runs Claude Code.
+In Cowork and in the Claude apps, add the marketplace `mat3ra/mcp-server` in the plugin settings, install `mat3ra`
+from it, and connect its connector.
 
-First use, in either:
+First use: ask "List my Mat3ra projects." The first tool that needs your account asks you to connect, and the Mat3ra
+sign-in page opens in your browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
 
-1. "Sign in to Mat3ra." — Claude calls `login` and shows a URL and code; open it, confirm, then tell Claude to
-   continue. The login is saved where Claude runs.
-2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Claude creates the job and, before
-   submitting, asks you to allow it.
+Claude asks before every tool that does more than read (see below). The plugin adds its own question before
+`jobs_submit`, since submitting starts a paid run, and that one is asked even where you have allowed the tool. In plain
+`claude -p` it becomes a refusal, so a job is not submitted without a person.
 
-In plain `claude -p` the question becomes a refusal, so `submit_job` does not run without a person.
+The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to `mcp.mat3ra.com`,
+which passes them to the platform with your sign-in and stores neither.
+
+The Claude apps and Cowork sign in as the platform's OIDC client `claude`. Claude Code names itself by its own
+metadata document, which the platform accepts (app settings, `oidc.clientIdMetadataDocumentUrls`).
+
+Every tool says whether it only reads or can change something, so a client such as Claude can ask you before running
+those that create, copy, import, change, delete, submit or terminate, and run the ones that only read without asking.
+
+## Codex and ChatGPT desktop plugin
+
+The plugin `mat3ra` runs the latest `mat3ra-mcp-server` from PyPI with `uvx`. Install
+[uv](https://docs.astral.sh/uv/getting-started/installation/) on the machine where you run Codex or ChatGPT.
+
+```bash
+codex plugin marketplace add mat3ra/mcp-server
+codex plugin add mat3ra@mat3ra
+```
+
+In ChatGPT desktop, run just the first command, restart the app, then open the Plugins Directory and install
+`mat3ra` from the Mat3ra source.
+
+In a new local chat, ask "Run a dielectric tensor and optical spectra calculation for bulk silicon."
+On first use, open the sign-in link and confirm the code in your browser. The assistant continues automatically.
+
+The assistant shows the job link and compute settings and asks in chat before starting a paid run. Approve to
+submit the job and monitor its progress, or decline to leave it unsubmitted.
 
 ## Run as a local server
 
