@@ -49,6 +49,9 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 One sub-section per AI client. Each plugin connects its client to the hosted server in [.mcp.json](.mcp.json); what is
 specific to a client is in its folder under `plugins`.
+Each plugin also carries the [calculation skill](skills/run-calculation/SKILL.md), which shows the job link and
+compute settings and asks in chat before using credits: approve to submit and monitor the job, or decline to leave it
+unsubmitted.
 
 ### 4.1. Claude (Anthropic)
 
