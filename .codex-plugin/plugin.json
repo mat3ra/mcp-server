@@ -7,7 +7,6 @@
     "repository": "https://github.com/mat3ra/mcp-server",
     "license": "Apache-2.0",
     "keywords": ["materials-science", "simulation", "mcp"],
-    "skills": "./skills/",
     "mcpServers": "./.mcp.json",
     "interface": {
         "displayName": "Mat3ra",
