@@ -1,7 +1,7 @@
 {
     "name": "mat3ra",
     "displayName": "Mat3ra",
-    "version": "0.2.0",
+    "version": "2026.12.21",
     "description": "Find materials and workflows, and create, submit and read simulation jobs on the Mat3ra platform.",
     "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
     "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
