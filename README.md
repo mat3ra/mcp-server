@@ -38,8 +38,8 @@ claude mcp add mat3ra -- python -m mat3ra.mcp_server
 
 ## Claude Code plugin
 
-The plugin `mat3ra` connects Claude to the hosted server at `https://mcp.mat3ra.com/mcp`, and asks before each
-`jobs_submit`, since submitting starts a paid run. There is nothing to install besides the plugin.
+The plugin `mat3ra` connects Claude to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to install
+besides the plugin.
 
 ```bash
 claude plugin marketplace add mat3ra/mcp-server
@@ -52,9 +52,12 @@ from it, and connect its connector.
 First use: ask "List my Mat3ra projects." The first tool that needs your account asks you to connect, and the Mat3ra
 sign-in page opens in your browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
 
-The plugin runs nothing on your machine except the hook, which prints the question before `jobs_submit`. Tool calls go
-to `mcp.mat3ra.com`, which passes them to the platform with your sign-in and stores neither. In plain `claude -p` the
-question before `jobs_submit` becomes a refusal, so it does not run without a person.
+Claude asks before every tool that does more than read (see below). The plugin adds its own question before
+`jobs_submit`, since submitting starts a paid run, and that one is asked even where you have allowed the tool. In plain
+`claude -p` it becomes a refusal, so a job is not submitted without a person.
+
+The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to `mcp.mat3ra.com`,
+which passes them to the platform with your sign-in and stores neither.
 
 The Claude apps and Cowork sign in as the platform's OIDC client `claude`. Claude Code names itself by its own
 metadata document, which the platform accepts (app settings, `oidc.clientIdMetadataDocumentUrls`).

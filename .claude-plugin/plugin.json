@@ -1,8 +1,8 @@
 {
     "name": "mat3ra",
     "displayName": "Mat3ra",
-    "version": "2026.12.21",
-    "description": "Find materials and workflows, and create, submit and read simulation jobs on the Mat3ra platform.",
+    "version": "2026.12.22",
+    "description": "Create and modify entities in the Mat3ra platform.",
     "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
     "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
     "repository": "https://github.com/mat3ra/mcp-server",
