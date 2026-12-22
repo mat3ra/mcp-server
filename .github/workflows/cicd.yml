@@ -62,7 +62,7 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code@latest
 
       - name: Validate the Claude Code plugin
-        run: claude plugin validate .
+        run: claude plugin validate --strict .
 
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
