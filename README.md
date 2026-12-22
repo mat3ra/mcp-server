@@ -68,6 +68,10 @@ from it, and connect its connector.
 First use: ask "List my Mat3ra projects." The first tool that needs your account asks you to connect, and the Mat3ra
 sign-in page opens in your browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
 
+The plugin's server is the one in [.mcp.json](.mcp.json) at the top of this repository: the hosted server, with nothing
+Claude-specific in it. (`mcp_config.json` next to it is a different list: it starts the local server.) Only the hook is
+in `plugins/claude`.
+
 Claude asks before every tool that does more than read (see below). The plugin adds its own question before
 `jobs_submit`, since submitting spends credits, and that one is asked even where you have allowed the tool. In plain
 `claude -p` it becomes a refusal, so a job is not submitted without a person.
