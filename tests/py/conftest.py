@@ -12,6 +12,8 @@ TEXT_BY_PATH = {
     "made/specific_examples/vacancy_boron_nitride.md": "# Vacancy in boron nitride\n\nA vacancy in h-BN.\n",
     "made/specific_examples/vacancy_boron_nitride_formation_energy.md": "# Formation energy of the defect\n",
 }
+# The tools the server has whatever its credential source, besides those of api-client.
+EXAMPLE_TOOL_NAMES = {"search_examples", "read_examples"}
 
 
 @pytest.fixture

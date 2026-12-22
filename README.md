@@ -59,6 +59,9 @@ First use, in either:
 
 In plain `claude -p` the question becomes a refusal, so `submit_job` does not run without a person.
 
+Every tool says whether it only reads or can change something, so a client such as Claude can ask you before running
+those that create, copy, import, change, delete, submit or terminate, and run the ones that only read without asking.
+
 ## Run as a local server
 
 ```bash

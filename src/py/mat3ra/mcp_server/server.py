@@ -5,13 +5,15 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
+from mat3ra.api_client.mcp import get_tools
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
-from mcp.types import ContentBlock
+from mcp.types import AnyFunction, ContentBlock, ToolAnnotations
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
+from .annotations import ANNOTATIONS_BY_OPERATION_TYPE
 from .credentials import credential_source
 from .credentials.source import CredentialSource
 from .credentials.utils import PROTECTED_RESOURCE_METADATA_PATH, SIGN_IN_SCOPES, is_rejected_by_platform
@@ -41,6 +43,34 @@ class Server(FastMCP):
         """
         super().__init__(*args, **kwargs)
         self.credential_source = credential_source
+
+    def add_tool(
+        self,
+        function: AnyFunction,
+        name: str | None = None,
+        title: str | None = None,
+        description: str | None = None,
+        annotations: ToolAnnotations | None = None,
+        **options: Any,
+    ) -> None:
+        """
+        Adds the tool; raises if it has no title, or does not say whether it only reads. Clients show the title to a
+        person, and ask before running a tool that does not only read, so neither is left to a default.
+        """
+        tool_name = name or function.__name__
+        if not title:
+            raise ValueError(f"The tool '{tool_name}' needs a title.")
+        if annotations is None or annotations.readOnlyHint is None:
+            raise ValueError(f"The tool '{tool_name}' needs a readOnlyHint.")
+        super().add_tool(function, name=name, title=title, description=description, annotations=annotations, **options)
+
+    def add_platform_tools(self) -> None:
+        """
+        Adds the tools of api-client, which act on the platform with the credentials of the credential source. Each
+        comes with its title and with the hints of its operation type.
+        """
+        for tool in get_tools(self.credential_source.get_api_client):
+            self.add_tool(tool, title=tool.title, annotations=ANNOTATIONS_BY_OPERATION_TYPE[tool.operation_type])
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Sequence[ContentBlock] | dict[str, Any]:
         """
