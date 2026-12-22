@@ -1,6 +1,6 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform, and the Claude plugin `mat3ra` that connects Claude to the hosted one.
+MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex and ChatGPT.
 
 ## 1. What it can do in your account
 
@@ -47,8 +47,7 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 ## 4. Plugins
 
-One sub-section per AI client. Each plugin connects its client to the hosted server in [.mcp.json](.mcp.json); what is
-specific to a client is in its folder under `plugins`.
+Both plugins connect to the hosted server in [.mcp.json](.mcp.json).
 
 ### 4.1. Claude (Anthropic)
 
@@ -82,6 +81,22 @@ Without the plugin, Claude Code can start the local server itself:
 ```bash
 claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ```
+
+### 4.2. Codex and ChatGPT (OpenAI)
+
+The plugin can [read and change your Mat3ra account](#1-what-it-can-do-in-your-account), including submitting
+jobs that use platform credits. To install it in Codex, run both commands.
+
+```bash
+codex plugin marketplace add mat3ra/mcp-server
+codex plugin add mat3ra@mat3ra
+```
+
+For ChatGPT desktop, run just the first command, restart the app and install `mat3ra` from the Mat3ra
+source in the Plugins Directory.
+
+In a new chat, ask "Find the dielectric tensor example for silicon." Examples are public.
+Sign in to Mat3ra when the client asks.
 
 ## 5. Run as a local server
 
