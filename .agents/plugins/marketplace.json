@@ -1,0 +1,12 @@
+{
+    "name": "mat3ra",
+    "interface": { "displayName": "Mat3ra" },
+    "plugins": [
+        {
+            "name": "mat3ra",
+            "source": { "source": "local", "path": "./plugins/openai" },
+            "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+            "category": "Productivity"
+        }
+    ]
+}

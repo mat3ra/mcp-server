@@ -6,13 +6,14 @@ description: Set up, confirm, run, monitor, and report a materials-science calcu
 # Run a Mat3ra calculation
 
 Use the Mat3ra MCP tools to turn the user's scientific request into a platform job. Keep material, workflow,
-compute, status, and result values grounded in tool responses.
+compute, status, and result values grounded in tool responses. For a lookup or an existing job, use only the
+requested steps. Do not create a new job for a read-only request.
 
 ## Prepare the job
 
-1. Call `login`. If it returns a verification URL and code, give them to the user, then poll `login` periodically
-   until it returns the signed-in account or the device code expires. Browser approval is the confirmation: do not
-   ask the user to send another chat message before continuing.
+1. If the server offers `login`, call it. Show any verification URL and code, then poll `login` periodically
+   until signed in or the code expires. On a hosted connection, use the client's OAuth sign-in instead.
+   Continue automatically after sign-in. Signing in never authorizes a paid run.
 2. Follow the Mat3ra server instructions for finding and reading relevant examples before writing or running code.
 3. Find the material in the user's account with `materials_list` or in the curated bank with
    `bank_materials_list`. Reuse an exact account match or copy the selected bank material with
@@ -33,15 +34,18 @@ Before calling `jobs_submit`:
 1. Call `jobs_get_summary` and `jobs_get_page_url`.
 2. Show the material, workflow, cluster, queue, node and processor counts, time limit, and job page. State that
    submission starts a paid run.
-3. Ask the user to confirm this specific job and wait for an affirmative answer in the current conversation. The
-   initial request to run a calculation is not this checkpoint confirmation.
+3. Ask the user directly in this chat, "Submit this job for a paid run on Mat3ra?" Use the client's interactive
+   question control when available, with "Leave unsubmitted" first and "Submit paid job" second. Wait for an explicit
+   answer to this question. An initial request to run a calculation does not count as approval.
 
 If the user changes a setting, update the job, read it back, show the revised summary, and ask again. If the answer
 is absent, ambiguous, or negative, leave the job unsubmitted and report its page URL.
 
 ## Monitor and report
 
-1. After confirmation, call `jobs_submit` once.
+1. On approval, continue immediately without asking for another message. Verify that the approved job is still
+   unsubmitted and unchanged, then call `jobs_submit` once. If the response is unclear, check the job status
+   before taking any further action. Never retry a submission automatically.
 2. Poll `jobs_get` at a reasonable interval until the job reaches a terminal status. Do not resubmit while waiting.
    If monitoring cannot continue, report the latest status and job page instead of claiming completion.
 3. For a successful job, call `properties_list_for_job`, then use `properties_get_for_job` for the properties that

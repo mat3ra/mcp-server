@@ -64,11 +64,41 @@ jobs:
       - name: Validate the Claude Code plugin
         run: claude plugin validate .
 
+  validate-openai-plugin:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      - name: Install the plugin from the repository marketplace
+        run: |
+          npm install -g @openai/codex@0.179.0
+          codex plugin marketplace add .
+          installation=$(codex plugin add mat3ra@mat3ra --json)
+          installed_path=$(jq -er '.installedPath' <<< "$installation")
+          diff -r plugins/openai "$installed_path"
+          jq -e '.extensions["com.openai"].interface.displayName == "Mat3ra"' "$installed_path/plugin.json"
+          jq -e '.mcpServers.mat3ra.command == "uvx"' "$installed_path/mcp.json"
+          test -s "$installed_path/skills/run-calculation/SKILL.md"
+          test -s "$installed_path/assets/mat3ra.svg"
+
+      - name: Package the desktop plugin
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mat3ra-openai-desktop
+          path: plugins/openai/
+          if-no-files-found: error
+
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
   # the other Mat3ra packages.
   publish:
-    needs: [ run-py-linter, run-py-tests, validate-claude-plugin ]
+    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin ]
     runs-on: ubuntu-24.04
     if: github.ref_name == 'main'
 

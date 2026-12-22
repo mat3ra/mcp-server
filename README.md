@@ -38,27 +38,55 @@ claude mcp add mat3ra -- python -m mat3ra.mcp_server
 
 ## OpenAI plugin for ChatGPT and Codex
 
-The repository is an [Agent Plugins](https://developers.openai.com/plugins) package. It starts the latest
-`mat3ra-mcp-server` from PyPI with `uvx` and includes a `run-calculation` skill that signs in, prepares a job, shows
-its settings, asks before the paid submission, monitors it, and reads its results. Install
-[uv](https://docs.astral.sh/uv/getting-started/installation/) first.
+The [Mat3ra plugin](plugins/openai) includes the MCP server configuration, the `run-calculation` skill, and
+starter prompts for materials simulations. The [Codex marketplace](.agents/plugins/marketplace.json) installs
+the local version. It runs the latest `mat3ra-mcp-server` from PyPI with `uvx`.
 
-In Codex, add the Mat3ra marketplace and install the plugin:
+### Install in Codex or ChatGPT desktop
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and make sure `uvx` is on your PATH.
+Register the marketplace with the Codex CLI and install Mat3ra.
 
 ```bash
 codex plugin marketplace add mat3ra/mcp-server
 codex plugin add mat3ra@mat3ra
 ```
 
-In the ChatGPT desktop app, add the same marketplace, open the Plugins Directory, choose the `mat3ra` source, and
-install `mat3ra`. Start a new conversation after installation so the tools and skill are loaded.
+To install through the ChatGPT desktop app, run just the first command, restart the app, open the Plugins
+Directory, choose the **Mat3ra** source and select **Install**. Start a new local chat after installing.
 
-Ask, for example, "Run a Quantum ESPRESSO total-energy calculation for silicon." On first use, the plugin opens the
-Mat3ra device sign-in. It creates the job without submitting it, shows the material, workflow, and compute settings,
-and waits for confirmation before starting the paid run.
+Try “Prepare a dielectric tensor and optical spectra calculation for bulk silicon.” Follow the sign-in link
+and approve the device in your browser. The skill instructs the assistant to resume automatically, show the
+job link and compute settings, and ask in chat before starting a paid run. Decline to leave the job unsubmitted.
+On approval, the assistant submits once, monitors the job and reports the results. The confirmation is a skill
+instruction. Direct MCP calls bypass this prompt.
 
-This package uses a local stdio MCP server and therefore runs in ChatGPT desktop and Codex sessions with a local
-executor, not in web-only sessions.
+### Distribute to a workspace
+
+In **Admin → Plugins → Add → Import marketplace**, enter `https://github.com/mat3ra/mcp-server` as the
+source, leave **Path** empty and select the Git ref to distribute. After import, configure access and
+installation in the workspace. See [GitHub marketplace sync](https://learn.chatgpt.com/docs/enterprise/plugin-management).
+The desktop package requires local execution. Each successful plugin check also produces a
+`mat3ra-openai-desktop` ZIP in the GitHub Actions run.
+
+### Prepare a hosted package for ChatGPT on the web
+
+Browser-only sessions need the [hosted server](docs/hosted-service.md). For a directory submission,
+register an OpenAI OAuth client with Mat3ra and set `MAT3RA_OPENAI_CLIENT_ID` to its public client ID.
+With Python 3.10 or later in a virtual environment, run the following from the repository root.
+
+```bash
+mkdir -p dist
+curl -fsS https://platform.mat3ra.com/.well-known/oauth-authorization-server -o dist/discovery.json
+python plugins/package_hosted_openai.py --client-id "${MAT3RA_OPENAI_CLIENT_ID:?}" \
+    --discovery dist/discovery.json --output dist/mat3ra-openai-hosted.zip
+```
+
+The builder reuses the listing, icon and skill and replaces the local launcher with
+`https://mcp.mat3ra.com/mcp`. Public example tools work anonymously. Account tools use OAuth.
+Upload the hosted ZIP through [OpenAI's submission portal](https://developers.openai.com/plugins/deploy/submission),
+register the dashboard callback URL with Mat3ra and enter any client secret only in the dashboard.
+Verify sign-in and the paid-run prompt before requesting review. Building the ZIP does not publish it.
 
 ## Claude Code plugin
 
