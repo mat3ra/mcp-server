@@ -90,7 +90,7 @@ import asyncio, json, runpy
 from mat3ra.mcp_server.server import app
 app.run = lambda transport: None
 runpy.run_module("mat3ra.mcp_server")
-tools = [tool.name for tool in asyncio.run(app.list_tools())]
+tools = [tool.model_dump() for tool in asyncio.run(app.list_tools())]
 print(json.dumps({"tools": tools, "instructions": app.instructions}))
 """
 
@@ -284,5 +284,9 @@ def test_server_tools_and_instructions(case):
     ).stdout
     summary = json.loads(output.splitlines()[-1])
 
-    assert set(summary["tools"]) == TOOLS_OF_EVERY_SOURCE | case["sign_in_tools"]
+    assert {tool["name"] for tool in summary["tools"]} == TOOLS_OF_EVERY_SOURCE | case["sign_in_tools"]
+    # What the directory of connectors asks of every tool: a title, and whether it only reads or also writes.
+    for tool in summary["tools"]:
+        assert tool["title"]
+        assert tool["annotations"]["readOnlyHint"] != tool["annotations"]["destructiveHint"]
     assert case["class"].sign_in_instruction in summary["instructions"]

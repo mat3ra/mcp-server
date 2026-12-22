@@ -7,7 +7,7 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
-from mcp.types import ContentBlock
+from mcp.types import AnyFunction, ContentBlock, ToolAnnotations
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -16,6 +16,7 @@ from .credentials import credential_source
 from .credentials.source import CredentialSource
 from .credentials.utils import PROTECTED_RESOURCE_METADATA_PATH, SIGN_IN_SCOPES, is_rejected_by_platform
 from .middleware import SignInRequiredMiddleware
+from .utils import get_tool_annotations, get_tool_title
 
 DOCUMENTATION_URL_ENV_VAR = "MAT3RA_MCP_DOCUMENTATION_URL"
 # Where a browser that opens the server's address is sent. Unset, the server shows its own page instead.
@@ -41,6 +42,29 @@ class Server(FastMCP):
         """
         super().__init__(*args, **kwargs)
         self.credential_source = credential_source
+
+    def add_tool(
+        self,
+        fn: AnyFunction,
+        name: str | None = None,
+        title: str | None = None,
+        description: str | None = None,
+        annotations: ToolAnnotations | None = None,
+        **options: Any,
+    ) -> None:
+        """
+        Adds the tool, with a title and with whether it only reads or also writes, both told by its name unless given.
+        Clients show the title, and ask the user before a tool that writes.
+        """
+        tool_name = name or fn.__name__
+        super().add_tool(
+            fn,
+            name=name,
+            title=title or get_tool_title(tool_name),
+            description=description,
+            annotations=annotations or get_tool_annotations(tool_name),
+            **options,
+        )
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Sequence[ContentBlock] | dict[str, Any]:
         """
