@@ -1,8 +1,23 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform.
+MCP server for the Mat3ra platform, and the Claude plugin `mat3ra` that connects Claude to the hosted one.
 
-## Install
+## 1. What it can do in your account
+
+The server acts on the Mat3ra account you sign in with. Its tools can:
+
+- **Read**: list and get materials, workflows, jobs, projects and clusters; read a job's files, properties and charge;
+  search the Mat3ra bank and the worked examples.
+- **Create**: create, copy and import materials and workflows; create jobs and sets.
+- **Change**: update materials, workflows and jobs; move materials and jobs into sets; terminate a running job.
+- **Delete**: delete a material. Deleting is permanent.
+- **Spend credits**: submit a job, which starts a run charged to your account's platform credits. Credits may be
+  purchased or granted, so a run does not always cost money.
+
+Every tool says whether it only reads or can change something, so a client such as Claude can ask you before running
+those that create, copy, import, change, delete, submit or terminate, and run the ones that only read without asking.
+
+## 2. Install
 
 ```bash
 pip install mat3ra-mcp-server
@@ -14,13 +29,13 @@ The example files `search_examples` and `read_examples` serve come from the `mat
 with the server. Agents run example code with [uv](https://docs.astral.sh/uv/getting-started/installation/), which
 fetches Python 3.11 and the packages itself.
 
-## Run
+## 3. Run
 
 ```bash
 python -m mat3ra.mcp_server
 ```
 
-The server speaks MCP over stdio. In an MCP client configuration, e.g. `.mcp.json`:
+The server speaks MCP over stdio. In an MCP client's configuration of its servers:
 
 ```json
 {
@@ -30,16 +45,16 @@ The server speaks MCP over stdio. In an MCP client configuration, e.g. `.mcp.jso
 }
 ```
 
-## Connect from Claude Code
+## 4. Plugins
 
-```bash
-claude mcp add mat3ra -- python -m mat3ra.mcp_server
-```
+One sub-section per AI client. Each plugin connects its client to the hosted server in [.mcp.json](.mcp.json); what is
+specific to a client is in its folder under `plugins`.
 
-## Claude Code plugin
+### 4.1. Claude (Anthropic)
 
 The plugin `mat3ra` connects Claude to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to install
-besides the plugin.
+besides the plugin. Through it Claude can read, create, change and delete entities in your Mat3ra account and submit
+jobs that use its credits, as listed under [What it can do in your account](#1-what-it-can-do-in-your-account).
 
 ```bash
 claude plugin marketplace add mat3ra/mcp-server
@@ -52,9 +67,9 @@ from it, and connect its connector.
 First use: ask "List my Mat3ra projects." The first tool that needs your account asks you to connect, and the Mat3ra
 sign-in page opens in your browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
 
-Claude asks before every tool that does more than read (see below). The plugin adds its own question before
-`jobs_submit`, since submitting starts a paid run, and that one is asked even where you have allowed the tool. In plain
-`claude -p` it becomes a refusal, so a job is not submitted without a person.
+`plugins/claude` holds only the hook. The plugin adds its own question before `jobs_submit`, since submitting spends
+credits, and that one is asked even where you have allowed the tool. In plain `claude -p` it becomes a refusal, so a
+job is not submitted without a person.
 
 The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to `mcp.mat3ra.com`,
 which passes them to the platform with your sign-in and stores neither.
@@ -62,10 +77,13 @@ which passes them to the platform with your sign-in and stores neither.
 The Claude apps and Cowork sign in as the platform's OIDC client `claude`. Claude Code names itself by its own
 metadata document, which the platform accepts (app settings, `oidc.clientIdMetadataDocumentUrls`).
 
-Every tool says whether it only reads or can change something, so a client such as Claude can ask you before running
-those that create, copy, import, change, delete, submit or terminate, and run the ones that only read without asking.
+Without the plugin, Claude Code can start the local server itself:
 
-## Run as a local server
+```bash
+claude mcp add mat3ra -- python -m mat3ra.mcp_server
+```
+
+## 5. Run as a local server
 
 ```bash
 python -m mat3ra.mcp_server http
@@ -85,7 +103,7 @@ curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept
 curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_examples","arguments":{"query":"silicon"}}}'
 ```
 
-## Hosted server
+## 6. Hosted server
 
 The server also runs at `https://mcp.mat3ra.com/mcp`. It keeps no login: each request carries its caller's API token, or the access token of a device login as `Authorization: Bearer`, and there is no `login` tool.
 
@@ -95,7 +113,7 @@ claude mcp add --transport http mat3ra https://mcp.mat3ra.com/mcp --header "X-Ac
 
 Generating the token, deploying the server, and why it signs in this way are in [docs/hosted-service.md](https://github.com/mat3ra/mcp-server/blob/main/docs/hosted-service.md).
 
-## Tools
+## 7. Tools
 
 | Tool | Description |
 |---|---|
