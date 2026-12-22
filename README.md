@@ -69,24 +69,19 @@ installation in the workspace. See [GitHub marketplace sync](https://learn.chatg
 The desktop package requires local execution. Each successful plugin check also produces a
 `mat3ra-openai-desktop` ZIP in the GitHub Actions run.
 
-### Prepare a hosted package for ChatGPT on the web
+### Hosted package for ChatGPT on the web
 
-Browser-only sessions need the [hosted server](docs/hosted-service.md). For a directory submission,
-register an OpenAI OAuth client with Mat3ra and set `MAT3RA_OPENAI_CLIENT_ID` to its public client ID.
-With Python 3.10 or later in a virtual environment, run the following from the repository root.
+For browser-only sessions, download the **mat3ra-openai-hosted** ZIP from the same Actions run. It includes
+the desktop listing, icon and skill with a [remote MCP configuration](plugins/openai-hosted/.mcp.json)
+for `https://mcp.mat3ra.com/mcp`. Public example tools work anonymously. Account tools use OAuth with
+Client ID Metadata Documents (CIMD), as advertised by
+[Mat3ra's discovery endpoint](https://platform.mat3ra.com/.well-known/oauth-authorization-server).
+The ZIP contains no credentials and requires no local Python installation.
 
-```bash
-mkdir -p dist
-curl -fsS https://platform.mat3ra.com/.well-known/oauth-authorization-server -o dist/discovery.json
-python plugins/package_hosted_openai.py --client-id "${MAT3RA_OPENAI_CLIENT_ID:?}" \
-    --discovery dist/discovery.json --output dist/mat3ra-openai-hosted.zip
-```
-
-The builder reuses the listing, icon and skill and replaces the local launcher with
-`https://mcp.mat3ra.com/mcp`. Public example tools work anonymously. Account tools use OAuth.
-Upload the hosted ZIP through [OpenAI's submission portal](https://developers.openai.com/plugins/deploy/submission),
-register the dashboard callback URL with Mat3ra and enter any client secret only in the dashboard.
-Verify sign-in and the paid-run prompt before requesting review. Building the ZIP does not publish it.
+To distribute through the public directory, upload the hosted ZIP following
+[OpenAI's submission instructions](https://developers.openai.com/plugins/deploy/submission).
+Test sign-in, account access and the paid-run prompt in the draft before requesting review.
+Building the ZIP does not publish it.
 
 ## Claude Code plugin
 

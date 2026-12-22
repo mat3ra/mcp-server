@@ -94,6 +94,31 @@ jobs:
           path: plugins/openai/
           if-no-files-found: error
 
+      - name: Assemble the hosted plugin with the same listing and skill
+        run: |
+          # The Codex format supports OpenAI OAuth fields that the portable MCP schema rejects.
+          hosted="$RUNNER_TEMP/mat3ra-openai-hosted"
+          mkdir -p "$hosted/.codex-plugin"
+          cp -R plugins/openai/assets plugins/openai/skills plugins/openai-hosted/.mcp.json "$hosted/"
+          jq --indent 4 '
+            .interface = .extensions["com.openai"].interface |
+            .skills = "./skills/" | .mcpServers = "./.mcp.json" |
+            del(."$schema", .extensions)' plugins/openai/plugin.json > "$hosted/.codex-plugin/plugin.json"
+          jq -e '.mcpServers.mat3ra |
+            .url == "https://mcp.mat3ra.com/mcp" and
+            (.extensions["com.openai"].auth |
+              .type == "mixed" and .client.mode == "cimd" and
+              (.authorizationUrl | startswith("https://platform.mat3ra.com/")) and
+              (.tokenUrl | startswith("https://platform.mat3ra.com/")))' "$hosted/.mcp.json"
+
+      - name: Package the hosted plugin for OpenAI review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mat3ra-openai-hosted
+          path: ${{ runner.temp }}/mat3ra-openai-hosted/
+          include-hidden-files: true
+          if-no-files-found: error
+
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
   # the other Mat3ra packages.
