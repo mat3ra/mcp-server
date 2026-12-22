@@ -1,7 +1,13 @@
 {
     "name": "mat3ra",
-    "description": "MCP server for the Mat3ra platform.",
+    "displayName": "Mat3ra",
+    "version": "2026.12.22-0",
+    "description": "Create and modify entities in the Mat3ra platform.",
     "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
-    "mcpServers": "./mcp_config.json",
+    "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
+    "repository": "https://github.com/mat3ra/mcp-server",
+    "license": "Apache-2.0",
+    "icon": "./assets/icon.png",
+    "mcpServers": "./plugins/claude/mcp_config.json",
     "hooks": "./plugins/claude/hooks.json"
 }

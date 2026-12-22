@@ -38,26 +38,29 @@ claude mcp add mat3ra -- python -m mat3ra.mcp_server
 
 ## Claude Code plugin
 
-The plugin `mat3ra` runs the latest `mat3ra-mcp-server` from PyPI with `uvx` and asks before each `submit_job`,
-since submitting starts a paid run. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/) on the
-machine Claude runs on.
+The plugin `mat3ra` connects Claude to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to install
+besides the plugin.
 
 ```bash
 claude plugin marketplace add mat3ra/mcp-server
 claude plugin install mat3ra@mat3ra
 ```
 
-In Cowork, add the marketplace `mat3ra/mcp-server` in the plugin settings and install `mat3ra` from it; `uv` must be
-installed where Cowork runs Claude Code.
+In Cowork and in the Claude apps, add the marketplace `mat3ra/mcp-server` in the plugin settings, install `mat3ra`
+from it, and connect its connector.
 
-First use, in either:
+First use: ask "List my Mat3ra projects." The first tool that needs your account asks you to connect, and the Mat3ra
+sign-in page opens in your browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
 
-1. "Sign in to Mat3ra." — Claude calls `login` and shows a URL and code; open it, confirm, then tell Claude to
-   continue. The login is saved where Claude runs.
-2. "Create a Quantum ESPRESSO total-energy job for silicon, then submit it." — Claude creates the job and, before
-   submitting, asks you to allow it.
+Claude asks before every tool that does more than read (see below). The plugin adds its own question before
+`jobs_submit`, since submitting starts a paid run, and that one is asked even where you have allowed the tool. In plain
+`claude -p` it becomes a refusal, so a job is not submitted without a person.
 
-In plain `claude -p` the question becomes a refusal, so `submit_job` does not run without a person.
+The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to `mcp.mat3ra.com`,
+which passes them to the platform with your sign-in and stores neither.
+
+The Claude apps and Cowork sign in as the platform's OIDC client `claude`. Claude Code names itself by its own
+metadata document, which the platform accepts (app settings, `oidc.clientIdMetadataDocumentUrls`).
 
 Every tool says whether it only reads or can change something, so a client such as Claude can ask you before running
 those that create, copy, import, change, delete, submit or terminate, and run the ones that only read without asking.
