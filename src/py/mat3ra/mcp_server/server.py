@@ -94,17 +94,24 @@ class Server(FastMCP):
         return http_app
 
 
+# What the server tells every client that connects, a sentence each. The credential source says how to sign in and,
+# where the server runs on the caller's machine, how to run example code.
+INSTRUCTIONS = " ".join(
+    sentence
+    for sentence in (
+        "Before writing code, find the example file with search_examples and read it with read_examples.",
+        credential_source.run_examples_instruction,
+        "Before choosing a material or workflow, read with read_examples "
+        "api/material/get_materials_by_formula.md and api/workflow/get_workflows.md.",
+        f"Before a calculation: {credential_source.sign_in_instruction}.",
+    )
+    if sentence
+)
+
 app = Server(
     "mat3ra",
     credential_source=credential_source,
-    instructions=(
-        "Before writing code, find the example file with search_examples and read it with read_examples. "
-        "To run example code, use "
-        '`uv run --no-project --python 3.11 --with "mat3ra-notebooks-utils[all]" <script>.py`. '
-        "Before choosing a material or workflow, read with read_examples "
-        "api/material/get_materials_by_formula.md and api/workflow/get_workflows.md. "
-        f"Before a calculation: {credential_source.sign_in_instruction}."
-    ),
+    instructions=INSTRUCTIONS,
     host=os.environ.get("FASTMCP_HOST", "127.0.0.1"),
     port=int(os.environ.get("FASTMCP_PORT", 8000)),
     stateless_http=True,
