@@ -1,5 +1,6 @@
 import asyncio
 import copy
+import functools
 import json
 import os
 import subprocess
@@ -12,7 +13,8 @@ import requests
 from conftest import EXAMPLE_TOOL_NAMES
 from httpx import Response
 from mat3ra.api_client.endpoints import BaseEndpoint
-from mat3ra.api_client.mcp import CREATE, DELETE, READ, UPDATE, get_tools
+from mat3ra.api_client.mcp import get_tools
+from mat3ra.mcp_server.annotations import ANNOTATIONS_BY_OPERATION_TYPE
 from mat3ra.mcp_server.credentials.environment import EnvironmentCredentialSource
 from mat3ra.mcp_server.credentials.factory import CREDENTIAL_SOURCE_ENV_VAR, create_credential_source
 from mat3ra.mcp_server.credentials.request import RequestHeaderCredentialSource
@@ -85,14 +87,13 @@ PLATFORM_URL_CASES = [
 ]
 MCP_PATH = "/mcp"
 SIGN_IN_METADATA_PATHS = [PROTECTED_RESOURCE_METADATA_PATH, f"{PROTECTED_RESOURCE_METADATA_PATH}{MCP_PATH}"]
-NO_OTHER_HINTS = {"title": None, "idempotentHint": None, "openWorldHint": None}
 API_CLIENT_TOOLS = get_tools(None)
-# The hints MCP clients get, by the operation type api-client gives a tool.
-HINTS_BY_OPERATION_TYPE = {
-    CREATE: {**NO_OTHER_HINTS, "readOnlyHint": False, "destructiveHint": False},
-    READ: {**NO_OTHER_HINTS, "readOnlyHint": True, "destructiveHint": False},
-    UPDATE: {**NO_OTHER_HINTS, "readOnlyHint": False, "destructiveHint": True},
-    DELETE: {**NO_OTHER_HINTS, "readOnlyHint": False, "destructiveHint": True},
+# Tools pinned by name, so that a wrong mapping of operation types fails: whether each only reads, and is destructive.
+PINNED_TOOL_HINTS = {
+    "materials_list": (True, False),
+    "materials_copy": (False, False),
+    "jobs_submit": (False, True),
+    "materials_delete": (False, True),
 }
 TOOLS_OF_EVERY_SOURCE = {tool.__name__ for tool in API_CLIENT_TOOLS} | EXAMPLE_TOOL_NAMES
 SERVER_SUMMARY_SCRIPT = """
@@ -284,6 +285,7 @@ def test_call_without_http_request():
         request_ctx.reset(context)
 
 
+@functools.cache
 def get_server_summary(credential_source_name: str) -> dict:
     """
     Returns the tools and the instructions of a server started with the credential source.
@@ -315,5 +317,10 @@ def test_server_tools_say_what_they_do(case):
     assert all(tool["title"] for tool in summary["tools"])
     assert all(hints["readOnlyHint"] is not None for hints in hints_by_name.values())
     for tool in API_CLIENT_TOOLS:
-        assert hints_by_name[tool.__name__] == HINTS_BY_OPERATION_TYPE[tool.operation_type]
+        assert hints_by_name[tool.__name__] == ANNOTATIONS_BY_OPERATION_TYPE[tool.operation_type].model_dump()
+    for name, (is_read_only, is_destructive) in PINNED_TOOL_HINTS.items():
+        assert (hints_by_name[name]["readOnlyHint"], hints_by_name[name]["destructiveHint"]) == (
+            is_read_only,
+            is_destructive,
+        )
     assert all(hints_by_name[name]["readOnlyHint"] for name in EXAMPLE_TOOL_NAMES)
