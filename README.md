@@ -95,8 +95,8 @@ codex plugin add mat3ra@mat3ra
 For ChatGPT desktop, run just the first command, restart the app and install `mat3ra` from the Mat3ra
 source in the Plugins Directory.
 
-In a new chat, ask "Find the dielectric tensor example for silicon." Examples are public. When you ask
-to list your projects or create a job, follow the prompt to sign in to Mat3ra.
+In a new chat, ask "Find the dielectric tensor example for silicon." Examples are public.
+Sign in to Mat3ra when the client asks.
 
 ## 5. Run as a local server
 
