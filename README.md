@@ -105,7 +105,7 @@ curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept
 
 ## 6. Hosted server
 
-The server also runs at `https://mcp.mat3ra.com/mcp`. It keeps no login: each request carries its caller's API token, or the access token of a device login as `Authorization: Bearer`, and there is no `login` tool.
+The server also runs at `https://mcp.mat3ra.com/mcp`. It keeps no login: each request carries its caller's API token, or the access token of a device login as `Authorization: Bearer`, and there is no `login` tool. It also gives a client no command for running example code: that command is for your own machine, and only the local server gives it.
 
 ```bash
 claude mcp add --transport http mat3ra https://mcp.mat3ra.com/mcp --header "X-Account-Id: ACCOUNT_ID" --header "X-Auth-Token: AUTH_TOKEN"

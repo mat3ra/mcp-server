@@ -12,6 +12,10 @@ class EnvironmentCredentialSource(CredentialSource):
     """
 
     sign_in_instruction = "log in with login"
+    # This server runs on its owner's machine, which is where the command runs.
+    run_examples_instruction = (
+        'To run example code, use `uv run --no-project --python 3.11 --with "mat3ra-notebooks-utils[all]" <script>.py`.'
+    )
 
     def get_api_client(self) -> APIClient:
         """

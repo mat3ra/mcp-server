@@ -28,6 +28,8 @@ class RequestHeaderCredentialSource(CredentialSource):
     The credentials each request carries in its headers: the server stores none, so no caller acts as another.
     """
 
+    # None: this server is not on the caller's machine, and a remote server does not tell a client what to run there.
+    run_examples_instruction = ""
     sign_in_instruction = (
         f"the MCP client signs in, with OAuth or with the {ACCOUNT_ID_HEADER} and {AUTH_TOKEN_HEADER} headers, or an "
         f"{AUTHORIZATION_HEADER}: Bearer header; if a tool reports them missing, ask the user to connect or to set them"
