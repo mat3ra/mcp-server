@@ -47,8 +47,7 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 ## 4. Plugins
 
-Both plugins connect to the hosted server in [.mcp.json](.mcp.json) and share the
-[calculation skill](skills/run-calculation/SKILL.md).
+Both plugins connect to the hosted server in [.mcp.json](.mcp.json).
 
 ### 4.1. Claude (Anthropic)
 
@@ -98,10 +97,6 @@ source in the Plugins Directory.
 
 In a new chat, ask "Find the dielectric tensor example for silicon." Examples are public. When you ask
 to list your projects or create a job, follow the prompt to sign in to Mat3ra.
-
-Try "Run a dielectric tensor and optical spectra calculation for bulk silicon." The calculation skill
-shows the job link and compute settings and asks in chat before using credits. Approve to submit and
-monitor the job, or decline to leave it unsubmitted.
 
 ## 5. Run as a local server
 

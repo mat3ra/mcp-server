@@ -78,7 +78,7 @@ jobs:
           codex plugin marketplace add .
           installation=$(codex plugin add mat3ra@mat3ra --json)
           installed=$(jq -er '.installedPath' <<< "$installation")
-          for file in .codex-plugin/plugin.json .mcp.json assets/icon.png skills/run-calculation/SKILL.md; do
+          for file in .codex-plugin/plugin.json .mcp.json assets/icon.png; do
             cmp "$file" "$installed/$file"
           done
 
@@ -86,7 +86,7 @@ jobs:
         run: |
           package="$RUNNER_TEMP/mat3ra-openai-hosted"
           mkdir -p "$package"
-          cp -R .codex-plugin assets skills "$package/"
+          cp -R .codex-plugin assets "$package/"
           jq --indent 4 '.mcpServers[].extensions["com.openai"].auth = {
             type: "mixed",
             authorizationUrl: "https://platform.mat3ra.com/oidc/auth",

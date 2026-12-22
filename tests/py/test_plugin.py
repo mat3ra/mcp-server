@@ -3,7 +3,7 @@ from pathlib import Path
 
 REPOSITORY_PATH = Path(__file__).parents[2]
 CLAUDE_MANIFEST_PATH = REPOSITORY_PATH / ".claude-plugin" / "plugin.json"
-CODEX_MARKETPLACE_PATH = REPOSITORY_PATH / ".agents" / "plugins" / "marketplace.json"
+MARKETPLACE_PATH = REPOSITORY_PATH / ".claude-plugin" / "marketplace.json"
 SERVERS_PATH = REPOSITORY_PATH / ".mcp.json"
 # The tool the plugin's hook asks about before Claude runs it.
 ASKED_TOOL_NAME = "jobs_submit"
@@ -22,10 +22,10 @@ def test_hook_matches_the_tool_of_the_plugin_server():
     assert hook["matcher"] == f"mcp__plugin_{manifest['name']}_{server_name}__{ASKED_TOOL_NAME}"
 
 
-def test_codex_marketplace_uses_the_shared_server_icon_and_skill():
-    marketplace = json.loads(CODEX_MARKETPLACE_PATH.read_text())
+def test_codex_plugin_uses_the_shared_marketplace_server_and_icon():
+    marketplace = json.loads(MARKETPLACE_PATH.read_text())
     entry = next(plugin for plugin in marketplace["plugins"] if plugin["name"] == "mat3ra")
-    root = REPOSITORY_PATH / entry["source"]["path"]
+    root = REPOSITORY_PATH / entry["source"]
     codex = json.loads((root / ".codex-plugin" / "plugin.json").read_text())
     claude = json.loads(CLAUDE_MANIFEST_PATH.read_text())
 
@@ -33,5 +33,3 @@ def test_codex_marketplace_uses_the_shared_server_icon_and_skill():
     assert (root / codex["mcpServers"]).samefile(SERVERS_PATH)
     for field in ("logo", "composerIcon"):
         assert (root / codex["interface"][field]).samefile(REPOSITORY_PATH / claude["icon"])
-    skill = Path("skills/run-calculation/SKILL.md")
-    assert (root / codex["skills"] / "run-calculation" / "SKILL.md").samefile(REPOSITORY_PATH / skill)
