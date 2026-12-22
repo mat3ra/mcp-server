@@ -1,6 +1,6 @@
 {
     "name": "mat3ra",
-    "version": "0.3.0",
+    "version": "2026.12.22-1",
     "description": "Run materials simulations on the Mat3ra platform from ChatGPT and Codex.",
     "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
     "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
