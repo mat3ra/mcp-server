@@ -82,6 +82,82 @@ jobs:
             cmp "$file" "$installed/$file"
           done
 
+  # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
+  # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
+  # the other Mat3ra packages. The plugins carry the same version: the tag is written into their
+  # manifests and committed to main before it is created, so the tag, main and PyPI agree.
+  publish:
+    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin ]
+    runs-on: ubuntu-24.04
+    if: github.ref_name == 'main'
+    outputs:
+      tag-name: ${{ steps.get-tag-name.outputs.tag-name }}
+
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          # The next tag is picked from the existing ones, and setuptools-scm reads it.
+          fetch-depth: 0
+
+      - name: Checkout actions repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: mat3ra/actions
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          path: actions
+
+      - name: Configure git for the bot account
+        uses: ./actions/git/config
+        with:
+          github-token: ${{ secrets.BOT_GITHUB_TOKEN }}
+
+      # Only names the tag. The publish step below names the same one, as no tag is made between.
+      - name: Determine the release tag
+        id: get-tag-name
+        uses: ./actions/git/version
+
+      # The commit says [skip ci]: it is the release, not a change to release, so it starts no
+      # workflow, here or for the tag that points at it. The push is refused if main has moved
+      # on; the run for the newer commit then makes the release. The bot account needs to be
+      # allowed to push to main past the pull request rule.
+      - name: Write the release tag into the plugin manifests and commit it to main
+        env:
+          TAG_NAME: ${{ steps.get-tag-name.outputs.tag-name }}
+        run: |
+          manifests=(.codex-plugin/plugin.json .claude-plugin/plugin.json)
+          for manifest in "${manifests[@]}"; do
+            sed -i -E 's/^(    "version": ")[^"]*(",)$/\1'"$TAG_NAME"'\2/' "$manifest"
+            jq -e --arg version "$TAG_NAME" '.version == $version' "$manifest"
+          done
+          if ! git diff --quiet -- "${manifests[@]}"; then
+            git commit -m "Release $TAG_NAME: plugin versions [skip ci]" -- "${manifests[@]}"
+            git push origin HEAD:main
+          fi
+
+      - name: Publish release
+        uses: ./actions/py/publish
+        with:
+          python-version: "3.10"
+          github-token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          pypi-api-token: ${{ secrets.PYPI_API_TOKEN }}
+
+  # The package to upload to OpenAI's plugin directory. On main it is built from the release tag,
+  # so it carries the release's version, and it is attached to the GitHub release; on any other
+  # branch it is built from the branch as it is, to try before merging.
+  package-openai-plugin:
+    needs: [ validate-openai-plugin, publish ]
+    runs-on: ubuntu-24.04
+    if: >-
+      !cancelled() && needs.validate-openai-plugin.result == 'success' &&
+      (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ needs.publish.outputs.tag-name || github.sha }}
+
       - name: Add OpenAI directory authentication metadata to the shared server
         run: |
           package="$RUNNER_TEMP/mat3ra-openai-hosted"
@@ -102,31 +178,12 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
-  # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
-  # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
-  # the other Mat3ra packages.
-  publish:
-    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin ]
-    runs-on: ubuntu-24.04
-    if: github.ref_name == 'main'
-
-    steps:
-      - name: Checkout this repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          # The next tag is picked from the existing ones, and setuptools-scm reads it.
-          fetch-depth: 0
-
-      - name: Checkout actions repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          repository: mat3ra/actions
-          token: ${{ secrets.BOT_GITHUB_TOKEN }}
-          path: actions
-
-      - name: Publish release
-        uses: ./actions/py/publish
-        with:
-          python-version: "3.10"
-          github-token: ${{ secrets.BOT_GITHUB_TOKEN }}
-          pypi-api-token: ${{ secrets.PYPI_API_TOKEN }}
+      - name: Attach the hosted plugin to the GitHub release
+        if: needs.publish.outputs.tag-name != ''
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          TAG_NAME: ${{ needs.publish.outputs.tag-name }}
+        run: |
+          archive="$RUNNER_TEMP/mat3ra-openai-hosted-$TAG_NAME.zip"
+          (cd "$RUNNER_TEMP/mat3ra-openai-hosted" && zip -q -r -X "$archive" .)
+          gh release upload "$TAG_NAME" "$archive" --repo "$GITHUB_REPOSITORY"
