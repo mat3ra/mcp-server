@@ -50,10 +50,12 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout this repository
+      - &checkout-plugin
+        name: Checkout this repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Set up Node.js
+      - &setup-node
+        name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
@@ -64,11 +66,47 @@ jobs:
       - name: Validate the Claude Code plugin
         run: claude plugin validate --strict .
 
+  validate-openai-plugin:
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout-plugin
+      - *setup-node
+
+      - name: Install the Mat3ra plugin from this marketplace
+        run: |
+          npm install -g @openai/codex@0.179.0
+          codex plugin marketplace add .
+          installation=$(codex plugin add mat3ra@mat3ra --json)
+          installed=$(jq -er '.installedPath' <<< "$installation")
+          for file in .codex-plugin/plugin.json .mcp.json assets/icon.png skills/run-calculation/SKILL.md; do
+            cmp "$file" "$installed/$file"
+          done
+
+      - name: Add OpenAI directory authentication metadata to the shared server
+        run: |
+          package="$RUNNER_TEMP/mat3ra-openai-hosted"
+          mkdir -p "$package"
+          cp -R .codex-plugin assets skills "$package/"
+          jq --indent 4 '.mcpServers[].extensions["com.openai"].auth = {
+            type: "mixed",
+            authorizationUrl: "https://platform.mat3ra.com/oidc/auth",
+            tokenUrl: "https://platform.mat3ra.com/oidc/token",
+            client: {mode: "cimd"}
+          }' .mcp.json > "$package/.mcp.json"
+
+      - name: Package the hosted plugin
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mat3ra-openai-hosted
+          path: ${{ runner.temp }}/mat3ra-openai-hosted/
+          include-hidden-files: true
+          if-no-files-found: error
+
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
   # the other Mat3ra packages.
   publish:
-    needs: [ run-py-linter, run-py-tests, validate-claude-plugin ]
+    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin ]
     runs-on: ubuntu-24.04
     if: github.ref_name == 'main'
 
