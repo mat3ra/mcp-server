@@ -1,6 +1,6 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex and ChatGPT.
+MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex, ChatGPT and Antigravity.
 
 ## 1. What it can do in your account
 
@@ -47,7 +47,17 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 ## 4. Plugins
 
-Both plugins connect to the hosted server in [.mcp.json](.mcp.json).
+Every plugin connects its client to the hosted server at `https://mcp.mat3ra.com/mcp`. Claude and Codex read their
+plugin from the root of this repository and share [.mcp.json](.mcp.json); Antigravity reads its own from one folder:
+
+| Client | Manifest | Server | Hook before `jobs_submit` |
+|---|---|---|---|
+| Claude | [.claude-plugin/plugin.json](.claude-plugin/plugin.json) | [.mcp.json](.mcp.json) | [plugins/claude/hooks.json](plugins/claude/hooks.json) |
+| Codex and ChatGPT | [.codex-plugin/plugin.json](.codex-plugin/plugin.json) | [.mcp.json](.mcp.json) | none |
+| Antigravity | [plugins/antigravity/plugin.json](plugins/antigravity/plugin.json) | [plugins/antigravity/mcp_config.json](plugins/antigravity/mcp_config.json) | [plugins/antigravity/hooks.json](plugins/antigravity/hooks.json) |
+
+Antigravity takes nothing from outside its folder, not even through a link, so the folder repeats the server's
+address, the plugin's name, version and description, and the icon. The tests fail when a copy differs.
 
 ### 4.1. Claude (Anthropic)
 
@@ -97,6 +107,34 @@ source in the Plugins Directory.
 
 In a new chat, ask "Find the dielectric tensor example for silicon." Examples are public.
 Sign in to Mat3ra when the client asks.
+
+### 4.3. Antigravity (Google)
+
+The plugin `mat3ra` connects Antigravity to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to
+install besides the plugin. Through it Antigravity can read, create, change and delete entities in your Mat3ra account
+and submit jobs that use its credits, as listed under
+[What it can do in your account](#1-what-it-can-do-in-your-account).
+
+The plugin is the folder [plugins/antigravity](plugins/antigravity). Install it from a checkout of this repository:
+
+```bash
+git clone https://github.com/mat3ra/mcp-server
+agy plugin install ./mcp-server/plugins/antigravity
+```
+
+First use: ask "List my Mat3ra projects." The first tool that needs your account opens the Mat3ra sign-in page in your
+browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
+
+The plugin adds its own question before `jobs_submit`, since submitting spends credits: the hook in `hooks.json`
+answers `force_ask`. Antigravity calls a tool by its own name only when the tool is marked eager, so `mcp_config.json`
+marks `jobs_submit` eager for the hook to match it.
+
+The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to `mcp.mat3ra.com`,
+which passes them to the platform with your sign-in and stores neither.
+
+Antigravity signs in as the platform's OIDC client `antigravity`, which `mcp_config.json` names (app settings,
+`oidc.clients`). The client has no secret and both of Antigravity's redirect addresses: the one of the App, CLI and
+IDE, and the one of Remote Agents, which cannot name themselves by a metadata document as the others can.
 
 ## 5. Run as a local server
 

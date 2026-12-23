@@ -82,12 +82,32 @@ jobs:
             cmp "$file" "$installed/$file"
           done
 
+  validate-antigravity-plugin:
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout-plugin
+
+      # The installer takes no version, so this is always the latest Antigravity CLI.
+      - name: Install Antigravity CLI
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Validate the Antigravity plugin
+        run: agy plugin validate --strict plugins/antigravity
+
+      # An install refuses what validation lets through, such as a link that leaves the plugin's folder.
+      - name: Install the Antigravity plugin and compare its icon
+        run: |
+          agy plugin install plugins/antigravity
+          cmp assets/icon.png "$HOME/.gemini/config/plugins/mat3ra/assets/icon.png"
+
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
   # the other Mat3ra packages. The plugins carry the same version: the tag is written into their
   # manifests and committed to main before it is created, so the tag, main and PyPI agree.
   publish:
-    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin ]
+    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin, validate-antigravity-plugin ]
     runs-on: ubuntu-24.04
     if: github.ref_name == 'main'
     outputs:
@@ -125,7 +145,7 @@ jobs:
         env:
           TAG_NAME: ${{ steps.get-tag-name.outputs.tag-name }}
         run: |
-          manifests=(.codex-plugin/plugin.json .claude-plugin/plugin.json)
+          manifests=(.codex-plugin/plugin.json .claude-plugin/plugin.json plugins/antigravity/plugin.json)
           for manifest in "${manifests[@]}"; do
             sed -i -E 's/^(    "version": ")[^"]*(",)$/\1'"$TAG_NAME"'\2/' "$manifest"
             jq -e --arg version "$TAG_NAME" '.version == $version' "$manifest"

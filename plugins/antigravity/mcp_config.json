@@ -1,0 +1,11 @@
+{
+    "mcpServers": {
+        "platform": {
+            "url": "https://mcp.mat3ra.com/mcp",
+            "oauth": { "clientId": "antigravity" },
+            "tools": {
+                "jobs_submit": { "eager": true }
+            }
+        }
+    }
+}
