@@ -1,8 +1,10 @@
 import json
+import shlex
 from pathlib import Path
 
 REPOSITORY_PATH = Path(__file__).parents[2]
-PLUGIN_MANIFEST_PATH = REPOSITORY_PATH / ".claude-plugin" / "plugin.json"
+CLAUDE_MANIFEST_PATH = REPOSITORY_PATH / ".claude-plugin" / "plugin.json"
+MARKETPLACE_PATH = REPOSITORY_PATH / ".claude-plugin" / "marketplace.json"
 ANTIGRAVITY_MANIFEST_PATH = REPOSITORY_PATH / ".antigravity-plugin" / "plugin.json"
 ANTIGRAVITY_SERVERS_PATH = REPOSITORY_PATH / "mcp_config.json"
 ANTIGRAVITY_HOOKS_PATH = REPOSITORY_PATH / "hooks.json"
@@ -14,8 +16,6 @@ ASKED_TOOL_NAME = "jobs_submit"
 ANTIGRAVITY_SHARED_FIELD_NAMES = ("name", "displayName", "version", "description", "homepage", "repository", "license")
 ANTIGRAVITY_SHARED_AUTHOR_FIELD_NAMES = ("name", "email")
 GEMINI_SHARED_FIELD_NAMES = ("name", "version", "description")
-HOOK_COMMAND_PREFIX = "echo '"
-HOOK_COMMAND_SUFFIX = "'"
 
 
 def read_hook_output(hook_entry: dict) -> dict:
@@ -23,16 +23,16 @@ def read_hook_output(hook_entry: dict) -> dict:
     The JSON a hook entry's only command prints, which is what the client reads as the hook's answer.
     """
     (hook,) = hook_entry["hooks"]
-    command = hook["command"]
-    assert command.startswith(HOOK_COMMAND_PREFIX) and command.endswith(HOOK_COMMAND_SUFFIX)
-    return json.loads(command[len(HOOK_COMMAND_PREFIX) : -len(HOOK_COMMAND_SUFFIX)])
+    program, output = shlex.split(hook["command"])
+    assert program == "echo"
+    return json.loads(output)
 
 
 def test_hook_matches_the_tool_of_the_plugin_server():
     """
     The hook that asks before a job is submitted names the tool as Claude Code names it for this plugin.
     """
-    manifest = json.loads(PLUGIN_MANIFEST_PATH.read_text())
+    manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
     (server_name,) = json.loads(SERVERS_PATH.read_text())["mcpServers"]
     hooks = json.loads((REPOSITORY_PATH / manifest["hooks"]).read_text())
 
@@ -77,21 +77,21 @@ def test_antigravity_manifest_repeats_the_claude_manifest():
     """
     What the Antigravity manifest shares with the Claude one is the same in both, icon included.
     """
-    claude_manifest = json.loads(PLUGIN_MANIFEST_PATH.read_text())
+    claude_manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
     antigravity_manifest = json.loads(ANTIGRAVITY_MANIFEST_PATH.read_text())
 
     for field_name in ANTIGRAVITY_SHARED_FIELD_NAMES:
         assert antigravity_manifest[field_name] == claude_manifest[field_name], field_name
     for field_name in ANTIGRAVITY_SHARED_AUTHOR_FIELD_NAMES:
         assert antigravity_manifest["author"][field_name] == claude_manifest["author"][field_name], field_name
-    assert (REPOSITORY_PATH / antigravity_manifest["logo"]) == (REPOSITORY_PATH / claude_manifest["icon"])
+    assert (REPOSITORY_PATH / antigravity_manifest["logo"]).samefile(REPOSITORY_PATH / claude_manifest["icon"])
 
 
 def test_gemini_manifest_repeats_the_claude_manifest():
     """
     What the Gemini CLI manifest shares with the Claude one is the same in both.
     """
-    claude_manifest = json.loads(PLUGIN_MANIFEST_PATH.read_text())
+    claude_manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
     gemini_manifest = json.loads(GEMINI_MANIFEST_PATH.read_text())
 
     for field_name in GEMINI_SHARED_FIELD_NAMES:
@@ -102,7 +102,7 @@ def test_antigravity_hook_gives_the_reason_of_the_claude_hook():
     """
     Both hooks ask before a job is submitted, and tell the user the same reason.
     """
-    claude_manifest = json.loads(PLUGIN_MANIFEST_PATH.read_text())
+    claude_manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
     claude_hooks = json.loads((REPOSITORY_PATH / claude_manifest["hooks"]).read_text())
     (claude_hook_entry,) = claude_hooks["hooks"]["PreToolUse"]
     (antigravity_hook_group,) = json.loads(ANTIGRAVITY_HOOKS_PATH.read_text()).values()
@@ -110,3 +110,16 @@ def test_antigravity_hook_gives_the_reason_of_the_claude_hook():
 
     claude_reason = read_hook_output(claude_hook_entry)["hookSpecificOutput"]["permissionDecisionReason"]
     assert read_hook_output(antigravity_hook_entry)["reason"] == claude_reason
+
+
+def test_codex_plugin_uses_the_shared_marketplace_server_and_icon():
+    marketplace = json.loads(MARKETPLACE_PATH.read_text())
+    entry = next(plugin for plugin in marketplace["plugins"] if plugin["name"] == "mat3ra")
+    root = REPOSITORY_PATH / entry["source"]
+    codex = json.loads((root / ".codex-plugin" / "plugin.json").read_text())
+    claude = json.loads(CLAUDE_MANIFEST_PATH.read_text())
+
+    assert codex["name"] == entry["name"] == claude["name"]
+    assert (root / codex["mcpServers"]).samefile(SERVERS_PATH)
+    for field in ("logo", "composerIcon"):
+        assert (root / codex["interface"][field]).samefile(REPOSITORY_PATH / claude["icon"])

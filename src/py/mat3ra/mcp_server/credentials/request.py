@@ -10,9 +10,6 @@ from ..middleware import SignInRequiredMiddleware
 
 from .source import CredentialSource
 from .utils import (
-    ACCOUNT_ID_HEADER,
-    AUTH_TOKEN_HEADER,
-    AUTHORIZATION_HEADER,
     PROTECTED_RESOURCE_METADATA_PATH,
     RESOURCE_NAME,
     SIGN_IN_SCOPES,
@@ -28,10 +25,10 @@ class RequestHeaderCredentialSource(CredentialSource):
     The credentials each request carries in its headers: the server stores none, so no caller acts as another.
     """
 
-    sign_in_instruction = (
-        f"the MCP client signs in, with OAuth or with the {ACCOUNT_ID_HEADER} and {AUTH_TOKEN_HEADER} headers, or an "
-        f"{AUTHORIZATION_HEADER}: Bearer header; if a tool reports them missing, ask the user to connect or to set them"
-    )
+    # None: this server is not on the caller's machine, and a remote server does not tell a client what to run there.
+    run_examples_instruction = ""
+    # Names no header and no token: how a client is configured is in docs/hosted-service.md, not in what a model reads.
+    sign_in_instruction = "the MCP client signs in; if a tool reports that sign-in is missing, ask the user to connect"
 
     def register_routes(self, app: FastMCP) -> None:
         """

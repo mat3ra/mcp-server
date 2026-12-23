@@ -1,0 +1,84 @@
+{
+    "name": "mat3ra",
+    "version": "2026.12.22-1",
+    "description": "Run materials simulations on the Mat3ra platform from ChatGPT and Codex.",
+    "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
+    "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
+    "repository": "https://github.com/mat3ra/mcp-server",
+    "license": "Apache-2.0",
+    "keywords": ["materials-science", "simulation", "mcp"],
+    "mcpServers": "./.mcp.json",
+    "interface": {
+        "displayName": "Mat3ra",
+        "shortDescription": "Run materials simulations",
+        "longDescription": "Find materials, manage workflows and jobs, and inspect calculated properties. You can create, change and delete materials. Submitting a job uses platform credits.",
+        "developerName": "Mat3ra.com",
+        "category": "Education & Research",
+        "capabilities": ["Find materials", "Run simulations", "Read results"],
+        "websiteURL": "https://mat3ra.com",
+        "supportURL": "https://docs.mat3ra.com/other/support/",
+        "privacyPolicyURL": "https://docs.mat3ra.com/site-policy/privacy-statement/",
+        "termsOfServiceURL": "https://docs.mat3ra.com/site-policy/terms-of-service/",
+        "defaultPrompt": [
+            "Prepare a dielectric tensor and optical spectra calculation for bulk silicon.",
+            "Set up a Quantum ESPRESSO total-energy calculation for silicon.",
+            "Find bulk silicon in the materials bank and show me its structure."
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+    },
+    "extensions": {
+        "com.openai": {
+            "review": {
+                "test_cases": {
+                    "positive": [
+                        {
+                            "description": "Find an example",
+                            "prompt": "Find the dielectric tensor example for silicon.",
+                            "tools_triggered": "search_examples, read_examples",
+                            "expected_behavior": "Asks to sign in to Mat3ra if needed, then finds the example file and shows what it does."
+                        },
+                        {
+                            "description": "Look up a material in the public bank",
+                            "prompt": "Find bulk silicon in the materials bank and show me its structure.",
+                            "tools_triggered": "bank_materials_list",
+                            "expected_behavior": "Lists matching bank materials and shows the formula and lattice of silicon as returned."
+                        },
+                        {
+                            "description": "List the projects of the signed-in account",
+                            "prompt": "List my Mat3ra projects.",
+                            "tools_triggered": "projects_list",
+                            "expected_behavior": "Asks to sign in to Mat3ra if needed, then lists the account's projects."
+                        },
+                        {
+                            "description": "Copy a bank material to the account",
+                            "prompt": "Copy silicon from the materials bank to my account and give me its page link.",
+                            "tools_triggered": "bank_materials_list, bank_materials_copy, materials_get_page_url",
+                            "expected_behavior": "Asks to sign in to Mat3ra if needed, then creates the material in the account and returns its page URL."
+                        },
+                        {
+                            "description": "Prepare a job without submitting it",
+                            "prompt": "Set up a Quantum ESPRESSO total-energy job for silicon but do not submit it.",
+                            "tools_triggered": "bank_workflows_list, bank_workflows_copy, projects_list, clusters_list, jobs_build_compute_config, jobs_create_by_ids, jobs_get_page_url",
+                            "expected_behavior": "Creates an unsubmitted job, reports its compute settings and page URL, and does not call jobs_submit."
+                        }
+                    ],
+                    "negative": [
+                        {
+                            "description": "General materials knowledge",
+                            "prompt": "What is the band gap of silicon?"
+                        },
+                        {
+                            "description": "Code that needs no platform data",
+                            "prompt": "Write a Python function that parses a POSCAR file."
+                        },
+                        {
+                            "description": "Unrelated to materials simulation",
+                            "prompt": "Summarize my unread email."
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

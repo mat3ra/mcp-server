@@ -1,6 +1,6 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform, and the plugins that connect AI clients to the hosted one.
+MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex, ChatGPT, Antigravity and Gemini CLI.
 
 ## 1. What it can do in your account
 
@@ -47,12 +47,18 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 ## 4. Plugins
 
-One sub-section per AI client. Each plugin connects its client to the hosted server. Its address is defined in
-[.mcp.json](.mcp.json), which Claude reads; Antigravity and Gemini CLI cannot read that file, so
-[mcp_config.json](mcp_config.json) and [gemini-extension.json](gemini-extension.json) repeat it. The Claude manifest
-[.claude-plugin/plugin.json](.claude-plugin/plugin.json) likewise defines the name, version and description the other
-two manifests repeat, and the tests fail when a copy differs. What is specific to a client lives where it expects it:
-`plugins/` for Claude, `.antigravity-plugin/` and the root `hooks.json` for Antigravity.
+Every plugin connects its client to the hosted server at `https://mcp.mat3ra.com/mcp`. Each client reads its own
+files, all at the root of this repository:
+
+| Client | Manifest | Server | Hook before `jobs_submit` |
+|---|---|---|---|
+| Claude | [.claude-plugin/plugin.json](.claude-plugin/plugin.json) | [.mcp.json](.mcp.json) | [plugins/claude/hooks.json](plugins/claude/hooks.json) |
+| Codex and ChatGPT | [.codex-plugin/plugin.json](.codex-plugin/plugin.json) | [.mcp.json](.mcp.json) | none |
+| Antigravity | [.antigravity-plugin/plugin.json](.antigravity-plugin/plugin.json) | [mcp_config.json](mcp_config.json) | [hooks.json](hooks.json) |
+| Gemini CLI | [gemini-extension.json](gemini-extension.json) | the manifest | none |
+
+Antigravity and Gemini CLI cannot read `.mcp.json` or the Claude manifest, so their files repeat the server's address
+and the plugin's name, version and description. The tests fail when a copy differs.
 
 ### 4.1. Claude (Anthropic)
 
@@ -87,10 +93,25 @@ Without the plugin, Claude Code can start the local server itself:
 claude mcp add mat3ra -- python -m mat3ra.mcp_server
 ```
 
-### 4.2. Antigravity (Google)
+### 4.2. Codex and ChatGPT (OpenAI)
 
-The Antigravity plugin `mat3ra` connects Antigravity to the hosted server at `https://mcp.mat3ra.com/mcp`, adds starter
-prompts (`.antigravity-plugin/plugin.json`), and asks before each `jobs_submit` (`hooks.json`). There is nothing to
+The plugin can [read and change your Mat3ra account](#1-what-it-can-do-in-your-account), including submitting
+jobs that use platform credits. To install it in Codex, run both commands.
+
+```bash
+codex plugin marketplace add mat3ra/mcp-server
+codex plugin add mat3ra@mat3ra
+```
+
+For ChatGPT desktop, run just the first command, restart the app and install `mat3ra` from the Mat3ra
+source in the Plugins Directory.
+
+In a new chat, ask "Find the dielectric tensor example for silicon." Examples are public.
+Sign in to Mat3ra when the client asks.
+
+### 4.3. Antigravity (Google)
+
+The plugin `mat3ra` connects Antigravity to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to
 install besides the plugin. Through it Antigravity can read, create, change and delete entities in your Mat3ra account
 and submit jobs that use its credits, as listed under
 [What it can do in your account](#1-what-it-can-do-in-your-account).
@@ -102,26 +123,32 @@ agy plugin install https://github.com/mat3ra/mcp-server
 First use: ask "List my Mat3ra projects." The first tool that needs your account opens the Mat3ra sign-in page in your
 browser. A sign-in lasts 12 hours. Finding examples needs no sign-in.
 
-`mcp_config.json` marks `jobs_submit` eager and `hooks.json` returns `force_ask` before it runs, since submitting spends
-credits. The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to
-`mcp.mat3ra.com`, which passes them to the platform with your sign-in and stores neither.
+The plugin adds its own question before `jobs_submit`, since submitting spends credits: the hook in `hooks.json`
+answers `force_ask`. Antigravity calls a tool by its own name only when the tool is marked eager, so `mcp_config.json`
+marks `jobs_submit` eager for the hook to match it.
 
-Antigravity (App, CLI, and IDE 2.6.0+) signs in by its own OAuth Client ID Metadata Document
-(`https://antigravity.google/oauth/client-metadata.json`), which the platform accepts (app settings,
-`oidc.clientIdMetadataDocumentUrls`).
+The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to `mcp.mat3ra.com`,
+which passes them to the platform with your sign-in and stores neither.
 
-### 4.3. Gemini CLI (Google)
+Antigravity (App, CLI, and IDE 2.6.0+) names itself by its own metadata document,
+`https://antigravity.google/oauth/client-metadata.json`, which the platform accepts when the app settings list it
+(`oidc.clientIdMetadataDocumentUrls`).
 
-The Gemini CLI extension (`gemini-extension.json`) connects Gemini CLI to the hosted server at
-`https://mcp.mat3ra.com/mcp`. There is nothing to install besides the extension.
+`.antigravity-plugin/README.md` describes the plugin to Antigravity's users.
+
+### 4.4. Gemini CLI (Google)
+
+The extension `mat3ra` connects Gemini CLI to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to
+install besides the extension.
 
 ```bash
 gemini extensions install https://github.com/mat3ra/mcp-server
 ```
 
-Restart Gemini CLI after installing. Finding examples needs no sign-in; account tools use the hosted server's OAuth
-discovery (note: until Gemini CLI supports OAuth Client ID Metadata Documents natively, signing in to the hosted server
-from Gemini CLI requires a registered OIDC client or API-token headers).
+Restart Gemini CLI after installing. Finding examples needs no sign-in. The extension cannot yet sign in to your
+account: Gemini CLI does not name itself by a metadata document, and the platform registers no client on request.
+Until it does, the tools that need your account work only with the server added by hand with your API token, as under
+[Hosted server](#6-hosted-server).
 
 ## 5. Run as a local server
 
@@ -145,7 +172,7 @@ curl -s http://localhost:8000/mcp -H 'Content-Type: application/json' -H 'Accept
 
 ## 6. Hosted server
 
-The server also runs at `https://mcp.mat3ra.com/mcp`. It keeps no login: each request carries its caller's API token, or the access token of a device login as `Authorization: Bearer`, and there is no `login` tool.
+The server also runs at `https://mcp.mat3ra.com/mcp`. It keeps no login: each request carries its caller's API token, or the access token of a device login as `Authorization: Bearer`, and there is no `login` tool. It also gives a client no command for running example code: that command is for your own machine, and only the local server gives it.
 
 ```bash
 claude mcp add --transport http mat3ra https://mcp.mat3ra.com/mcp --header "X-Account-Id: ACCOUNT_ID" --header "X-Auth-Token: AUTH_TOKEN"

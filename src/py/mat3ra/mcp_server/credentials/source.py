@@ -9,7 +9,10 @@ class CredentialSource(ABC):
     Where the Mat3ra credentials of a tool call come from.
     """
 
+    # What the server tells a client: how to sign in, and how to run example code. The second is a command for the
+    # machine the server runs on, so a source whose server runs elsewhere has none.
     sign_in_instruction: str
+    run_examples_instruction: str
 
     @abstractmethod
     def get_api_client(self) -> APIClient:

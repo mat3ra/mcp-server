@@ -1,29 +1,41 @@
 # Mat3ra
 
-Create, modify, and delete materials, workflows, and simulation jobs on the [Mat3ra](https://mat3ra.com) platform directly from Antigravity; submitting a job uses platform credits.
+Find, create and change materials, workflows and simulation jobs on the [Mat3ra](https://mat3ra.com) platform from
+Antigravity. The plugin can delete materials, and submitting a job uses platform credits.
 
-## What's Included
+## What's included
 
-- **Hosted Mat3ra MCP server (`platform`)**: Connects to `https://mcp.mat3ra.com/mcp` with browser-based OAuth sign-in — nothing runs on your machine for MCP calls. Search and read runnable `mat3ra-notebooks` examples (`made`, `wode`, `api-client`) and manage materials, bank entries, workflows, jobs, files, properties, charges, projects, and clusters.
-- **Submission confirmation hook (`confirm-job-submission`)**: Always prompts for explicit confirmation before `jobs_submit` runs, since submitting starts a run charged to your platform credits.
+- **Hosted Mat3ra MCP server (`platform`)**: connects to `https://mcp.mat3ra.com/mcp` and signs in to Mat3ra in your
+  browser. Its tools search and read the runnable examples of `mat3ra-notebooks` and manage materials, bank entries,
+  workflows, jobs, files, properties, charges, projects and clusters.
+- **Submission question (`confirm-job-submission`)**: a hook that asks you before every `jobs_submit`, since
+  submitting starts a run charged to your platform credits. It is the only thing the plugin runs on your machine.
 
 ## Prerequisites
 
-- A [Mat3ra](https://platform.mat3ra.com) account (not required to search or read examples).
-- Optional: [uv](https://docs.astral.sh/uv/getting-started/installation/) if you ask Antigravity to execute local Python example scripts with `mat3ra-made` or `mat3ra-api-client`.
+- A [Mat3ra](https://platform.mat3ra.com) account. Searching and reading examples needs none.
+- Optional: [uv](https://docs.astral.sh/uv/getting-started/installation/), if you ask Antigravity to run example code
+  with `mat3ra-made` or `mat3ra-api-client` on your machine.
 
-## First Use
+## First use
 
-1. **Connect your account:** Ask `"List my Mat3ra projects"`. The first tool that needs your account opens the Mat3ra OAuth sign-in page in your browser. A sign-in lasts 12 hours; `mcp.mat3ra.com` passes calls to the platform with your token and stores neither.
-2. **Run a calculation:** Ask `"Create a Quantum ESPRESSO total-energy job for silicon"`. Read-only tools run without interrupting; mutating tools declare write annotations, and `jobs_submit` always prompts for explicit confirmation before starting a run.
-3. **Build structures in Python:** Ask `"Build a Si(001) slab in Python with mat3ra-made"`. Antigravity searches the `mat3ra-notebooks` examples first (no sign-in needed) so scripts use current Mat3ra APIs.
+1. **Connect your account:** ask "List my Mat3ra projects". The first tool that needs your account opens the Mat3ra
+   sign-in page in your browser. A sign-in lasts 12 hours. Tool calls go to `mcp.mat3ra.com`, which passes them to
+   the platform with your sign-in and stores neither.
+2. **Prepare a calculation:** ask "Create a Quantum ESPRESSO total-energy job for silicon". Every tool says whether it
+   only reads or can change something, and `jobs_submit` always asks before it starts a run.
+3. **Build structures in Python:** ask "Build a Si(001) slab in Python with mat3ra-made". Antigravity searches the
+   `mat3ra-notebooks` examples first, without a sign-in, so the code uses the current Mat3ra packages.
 
 ## Tools
 
 What the tools can read, create, change and delete in your account is listed in the repository's README, under
 [What it can do in your account](https://github.com/mat3ra/mcp-server#1-what-it-can-do-in-your-account).
 
-## Documentation
+## Documentation and support
 
-- [Mat3ra MCP Server Documentation](https://docs.mat3ra.com/developers/mcp-server/overview/)
-- [Source Repository](https://github.com/mat3ra/mcp-server)
+- [Mat3ra MCP server documentation](https://docs.mat3ra.com/developers/mcp-server/overview/)
+- [Source repository](https://github.com/mat3ra/mcp-server)
+- [Support](https://docs.mat3ra.com/other/support/)
+- [Privacy statement](https://docs.mat3ra.com/site-policy/privacy-statement/)
+- [Terms of service](https://docs.mat3ra.com/site-policy/terms-of-service/)

@@ -50,10 +50,12 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout this repository
+      - &checkout-plugin
+        name: Checkout this repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Set up Node.js
+      - &setup-node
+        name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
@@ -64,17 +66,69 @@ jobs:
       - name: Validate the Claude Code plugin
         run: claude plugin validate --strict .
 
+  validate-openai-plugin:
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout-plugin
+      - *setup-node
+
+      - name: Install the Mat3ra plugin from this marketplace
+        run: |
+          npm install -g @openai/codex@0.179.0
+          codex plugin marketplace add .
+          installation=$(codex plugin add mat3ra@mat3ra --json)
+          installed=$(jq -er '.installedPath' <<< "$installation")
+          for file in .codex-plugin/plugin.json .mcp.json assets/icon.png; do
+            cmp "$file" "$installed/$file"
+          done
+
+      - name: Add OpenAI directory authentication metadata to the shared server
+        run: |
+          package="$RUNNER_TEMP/mat3ra-openai-hosted"
+          mkdir -p "$package"
+          cp -R .codex-plugin assets "$package/"
+          jq --indent 4 '.mcpServers[].extensions["com.openai"].auth = {
+            type: "mixed",
+            authorizationUrl: "https://platform.mat3ra.com/oidc/auth",
+            tokenUrl: "https://platform.mat3ra.com/oidc/token",
+            client: {mode: "cimd"}
+          }' .mcp.json > "$package/.mcp.json"
+
+      - name: Package the hosted plugin
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mat3ra-openai-hosted
+          path: ${{ runner.temp }}/mat3ra-openai-hosted/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  validate-antigravity-plugin:
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout-plugin
+
+      # The installer takes no version, so this is always the latest Antigravity CLI.
+      - name: Install Antigravity CLI
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # In the repository the other clients' files draw warnings, so there only errors fail.
+      - name: Validate the Antigravity plugin as installed from this repository
+        run: agy plugin validate .
+
+      - name: Validate the Antigravity plugin's own files, where a warning fails too
+        run: |
+          package="$RUNNER_TEMP/mat3ra-antigravity"
+          mkdir -p "$package"
+          cp -R .antigravity-plugin assets mcp_config.json hooks.json "$package/"
+          agy plugin validate --strict "$package"
+
   validate-gemini-extension:
     runs-on: ubuntu-24.04
-
     steps:
-      - name: Checkout this repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
+      - *checkout-plugin
+      - *setup-node
 
       - name: Install Gemini CLI
         run: npm install -g @google/gemini-cli@latest
@@ -82,38 +136,17 @@ jobs:
       - name: Validate the Gemini CLI extension
         run: gemini extensions validate .
 
-  validate-antigravity-plugin:
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Checkout this repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-
-      - name: Install Antigravity CLI
-        run: |
-          curl -fsSL https://antigravity.google/cli/install.sh | bash
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Validate the Antigravity plugin
-        run: |
-          agy plugin validate --json . | jq -e '
-            .manifest as $manifest |
-            [.findings[] | select(
-              .severity == "error" or (
-                .severity == "warning" and
-                (.file != ".mcp.json" and .file != "mcp.json" and .file != "AGENTS.md" and .file != "gemini-extension.json") and
-                ((.file // "") | startswith(".claude-plugin/") | not) and
-                ((.file // "") | startswith("plugins/") | not) and
-                (.file != "plugin.json" or $manifest == "plugin.json")
-              )
-            )] | length == 0
-          '
-
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
   # the other Mat3ra packages.
   publish:
-    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-gemini-extension, validate-antigravity-plugin ]
+    needs:
+      - run-py-linter
+      - run-py-tests
+      - validate-claude-plugin
+      - validate-openai-plugin
+      - validate-antigravity-plugin
+      - validate-gemini-extension
     runs-on: ubuntu-24.04
     if: github.ref_name == 'main'
 

@@ -67,10 +67,22 @@ INCOMPLETE_HEADERS_CASES = [
     {AUTHORIZATION_HEADER: "Bearer "},
     {AUTHORIZATION_HEADER: "Basic dXNlcjpwYXNz"},
 ]
+# Only the server on its owner's machine says how to run example code: the command is for that machine.
 CREDENTIAL_SOURCE_CASES = [
-    {"name": "environment", "class": EnvironmentCredentialSource, "sign_in_tools": {"login"}},
-    {"name": "request_headers", "class": RequestHeaderCredentialSource, "sign_in_tools": set()},
+    {
+        "name": "environment",
+        "class": EnvironmentCredentialSource,
+        "sign_in_tools": {"login"},
+        "tells_how_to_run_examples": True,
+    },
+    {
+        "name": "request_headers",
+        "class": RequestHeaderCredentialSource,
+        "sign_in_tools": set(),
+        "tells_how_to_run_examples": False,
+    },
 ]
+RUN_EXAMPLES_COMMAND = "uv run"
 # An access token the platform rejects can be renewed by the client, which a 401 tells it to do.
 PLATFORM_ERROR_CASES = [
     {"headers": ACCESS_TOKEN_HEADERS, "platform_status": HTTPStatus.UNAUTHORIZED, "status": HTTPStatus.UNAUTHORIZED},
@@ -307,6 +319,7 @@ def test_server_tools_and_instructions(case):
 
     assert {tool["name"] for tool in summary["tools"]} == TOOLS_OF_EVERY_SOURCE | case["sign_in_tools"]
     assert case["class"].sign_in_instruction in summary["instructions"]
+    assert (RUN_EXAMPLES_COMMAND in summary["instructions"]) == case["tells_how_to_run_examples"]
 
 
 @pytest.mark.parametrize("case", CREDENTIAL_SOURCE_CASES)
@@ -316,6 +329,9 @@ def test_server_tools_say_what_they_do(case):
 
     assert all(tool["title"] for tool in summary["tools"])
     assert all(hints["readOnlyHint"] is not None for hints in hints_by_name.values())
+    # The OpenAI plugin directory asks for all three hints on every tool, with none left to its default.
+    assert all(hints["destructiveHint"] is not None for hints in hints_by_name.values())
+    assert all(hints["openWorldHint"] is False for hints in hints_by_name.values())
     for tool in API_CLIENT_TOOLS:
         assert hints_by_name[tool.__name__] == ANNOTATIONS_BY_OPERATION_TYPE[tool.operation_type].model_dump()
     for name, (is_read_only, is_destructive) in PINNED_TOOL_HINTS.items():
