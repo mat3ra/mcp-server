@@ -5,17 +5,17 @@ from pathlib import Path
 REPOSITORY_PATH = Path(__file__).parents[2]
 CLAUDE_MANIFEST_PATH = REPOSITORY_PATH / ".claude-plugin" / "plugin.json"
 MARKETPLACE_PATH = REPOSITORY_PATH / ".claude-plugin" / "marketplace.json"
-ANTIGRAVITY_MANIFEST_PATH = REPOSITORY_PATH / ".antigravity-plugin" / "plugin.json"
-ANTIGRAVITY_SERVERS_PATH = REPOSITORY_PATH / "mcp_config.json"
-ANTIGRAVITY_HOOKS_PATH = REPOSITORY_PATH / "hooks.json"
-GEMINI_MANIFEST_PATH = REPOSITORY_PATH / "gemini-extension.json"
+# Antigravity reads its plugin from one folder: the manifest, the server list, the hook and the icon.
+ANTIGRAVITY_PLUGIN_PATH = REPOSITORY_PATH / "plugins" / "antigravity"
+ANTIGRAVITY_MANIFEST_PATH = ANTIGRAVITY_PLUGIN_PATH / "plugin.json"
+ANTIGRAVITY_SERVERS_PATH = ANTIGRAVITY_PLUGIN_PATH / "mcp_config.json"
+ANTIGRAVITY_HOOKS_PATH = ANTIGRAVITY_PLUGIN_PATH / "hooks.json"
 SERVERS_PATH = REPOSITORY_PATH / ".mcp.json"
 # The tool the plugin's hook asks about before a client runs it.
 ASKED_TOOL_NAME = "jobs_submit"
 # What the Antigravity manifest repeats from the Claude one, which is where each is defined.
 ANTIGRAVITY_SHARED_FIELD_NAMES = ("name", "displayName", "version", "description", "homepage", "repository", "license")
 ANTIGRAVITY_SHARED_AUTHOR_FIELD_NAMES = ("name", "email")
-GEMINI_SHARED_FIELD_NAMES = ("name", "version", "description")
 
 
 def read_hook_output(hook_entry: dict) -> dict:
@@ -60,22 +60,9 @@ def test_antigravity_server_and_hook_match_hosted_server():
     assert hook["matcher"] == f"mcp_{manifest['name']}_{server_name}_{ASKED_TOOL_NAME}"
 
 
-def test_gemini_extension_matches_hosted_server():
-    """
-    The Gemini CLI extension connects to the same hosted server as .mcp.json without running a local process.
-    """
-    canonical_servers = json.loads(SERVERS_PATH.read_text())["mcpServers"]
-    (server_name,) = canonical_servers
-    gemini_manifest = json.loads(GEMINI_MANIFEST_PATH.read_text())
-    gemini_servers = gemini_manifest["mcpServers"]
-
-    assert list(gemini_servers) == [server_name]
-    assert gemini_servers[server_name]["httpUrl"] == canonical_servers[server_name]["url"]
-
-
 def test_antigravity_manifest_repeats_the_claude_manifest():
     """
-    What the Antigravity manifest shares with the Claude one is the same in both, icon included.
+    What the Antigravity manifest shares with the Claude one is the same in both, and its icon is a copy.
     """
     claude_manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
     antigravity_manifest = json.loads(ANTIGRAVITY_MANIFEST_PATH.read_text())
@@ -84,18 +71,9 @@ def test_antigravity_manifest_repeats_the_claude_manifest():
         assert antigravity_manifest[field_name] == claude_manifest[field_name], field_name
     for field_name in ANTIGRAVITY_SHARED_AUTHOR_FIELD_NAMES:
         assert antigravity_manifest["author"][field_name] == claude_manifest["author"][field_name], field_name
-    assert (REPOSITORY_PATH / antigravity_manifest["logo"]).samefile(REPOSITORY_PATH / claude_manifest["icon"])
-
-
-def test_gemini_manifest_repeats_the_claude_manifest():
-    """
-    What the Gemini CLI manifest shares with the Claude one is the same in both.
-    """
-    claude_manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
-    gemini_manifest = json.loads(GEMINI_MANIFEST_PATH.read_text())
-
-    for field_name in GEMINI_SHARED_FIELD_NAMES:
-        assert gemini_manifest[field_name] == claude_manifest[field_name], field_name
+    # Antigravity takes a logo only from inside the plugin's folder, so the folder holds its own copy.
+    antigravity_icon_path = ANTIGRAVITY_PLUGIN_PATH / antigravity_manifest["logo"]
+    assert antigravity_icon_path.read_bytes() == (REPOSITORY_PATH / claude_manifest["icon"]).read_bytes()
 
 
 def test_antigravity_hook_gives_the_reason_of_the_claude_hook():

@@ -1,6 +1,6 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex, ChatGPT, Antigravity and Gemini CLI.
+MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex, ChatGPT and Antigravity.
 
 ## 1. What it can do in your account
 
@@ -47,18 +47,17 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 ## 4. Plugins
 
-Every plugin connects its client to the hosted server at `https://mcp.mat3ra.com/mcp`. Each client reads its own
-files, all at the root of this repository:
+Every plugin connects its client to the hosted server at `https://mcp.mat3ra.com/mcp`. Claude and Codex read their
+plugin from the root of this repository and share [.mcp.json](.mcp.json); Antigravity reads its own from one folder:
 
 | Client | Manifest | Server | Hook before `jobs_submit` |
 |---|---|---|---|
 | Claude | [.claude-plugin/plugin.json](.claude-plugin/plugin.json) | [.mcp.json](.mcp.json) | [plugins/claude/hooks.json](plugins/claude/hooks.json) |
 | Codex and ChatGPT | [.codex-plugin/plugin.json](.codex-plugin/plugin.json) | [.mcp.json](.mcp.json) | none |
-| Antigravity | [.antigravity-plugin/plugin.json](.antigravity-plugin/plugin.json) | [mcp_config.json](mcp_config.json) | [hooks.json](hooks.json) |
-| Gemini CLI | [gemini-extension.json](gemini-extension.json) | the manifest | none |
+| Antigravity | [plugins/antigravity/plugin.json](plugins/antigravity/plugin.json) | [plugins/antigravity/mcp_config.json](plugins/antigravity/mcp_config.json) | [plugins/antigravity/hooks.json](plugins/antigravity/hooks.json) |
 
-Antigravity and Gemini CLI cannot read `.mcp.json` or the Claude manifest, so their files repeat the server's address
-and the plugin's name, version and description. The tests fail when a copy differs.
+Antigravity takes nothing from outside its folder, so the folder repeats the server's address, the plugin's name,
+version and description, and the icon. The tests fail when a copy differs.
 
 ### 4.1. Claude (Anthropic)
 
@@ -116,8 +115,11 @@ install besides the plugin. Through it Antigravity can read, create, change and 
 and submit jobs that use its credits, as listed under
 [What it can do in your account](#1-what-it-can-do-in-your-account).
 
+The plugin is the folder [plugins/antigravity](plugins/antigravity). Install it from a checkout of this repository:
+
 ```bash
-agy plugin install https://github.com/mat3ra/mcp-server
+git clone https://github.com/mat3ra/mcp-server
+agy plugin install ./mcp-server/plugins/antigravity
 ```
 
 First use: ask "List my Mat3ra projects." The first tool that needs your account opens the Mat3ra sign-in page in your
@@ -131,24 +133,8 @@ The plugin runs nothing on your machine except the hook that prints that questio
 which passes them to the platform with your sign-in and stores neither.
 
 Antigravity (App, CLI, and IDE 2.6.0+) names itself by its own metadata document,
-`https://antigravity.google/oauth/client-metadata.json`, which the platform accepts when the app settings list it
-(`oidc.clientIdMetadataDocumentUrls`).
-
-`.antigravity-plugin/README.md` describes the plugin to Antigravity's users.
-
-### 4.4. Gemini CLI (Google)
-
-The extension `mat3ra` connects Gemini CLI to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to
-install besides the extension.
-
-```bash
-gemini extensions install https://github.com/mat3ra/mcp-server
-```
-
-Restart Gemini CLI after installing. Finding examples needs no sign-in. The extension cannot yet sign in to your
-account: Gemini CLI does not name itself by a metadata document, and the platform registers no client on request.
-Until it does, the tools that need your account work only with the server added by hand with your API token, as under
-[Hosted server](#6-hosted-server).
+`https://antigravity.google/oauth/client-metadata.json`, which the platform accepts (app settings,
+`oidc.clientIdMetadataDocumentUrls`).
 
 ## 5. Run as a local server
 

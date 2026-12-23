@@ -93,41 +93,15 @@ jobs:
           curl -fsSL https://antigravity.google/cli/install.sh | bash
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      # In the repository the other clients' files draw warnings, so there only errors fail.
-      - name: Validate the Antigravity plugin as installed from this repository
-        run: agy plugin validate .
-
-      - name: Validate the Antigravity plugin's own files, where a warning fails too
-        run: |
-          package="$RUNNER_TEMP/mat3ra-antigravity"
-          mkdir -p "$package"
-          cp -R .antigravity-plugin assets mcp_config.json hooks.json "$package/"
-          agy plugin validate --strict "$package"
-
-  validate-gemini-extension:
-    runs-on: ubuntu-24.04
-    steps:
-      - *checkout-plugin
-      - *setup-node
-
-      - name: Install Gemini CLI
-        run: npm install -g @google/gemini-cli@latest
-
-      - name: Validate the Gemini CLI extension
-        run: gemini extensions validate .
+      - name: Validate the Antigravity plugin
+        run: agy plugin validate --strict plugins/antigravity
 
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
   # the other Mat3ra packages. The plugins carry the same version: the tag is written into their
   # manifests and committed to main before it is created, so the tag, main and PyPI agree.
   publish:
-    needs:
-      - run-py-linter
-      - run-py-tests
-      - validate-claude-plugin
-      - validate-openai-plugin
-      - validate-antigravity-plugin
-      - validate-gemini-extension
+    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin, validate-antigravity-plugin ]
     runs-on: ubuntu-24.04
     if: github.ref_name == 'main'
     outputs:
@@ -165,12 +139,7 @@ jobs:
         env:
           TAG_NAME: ${{ steps.get-tag-name.outputs.tag-name }}
         run: |
-          manifests=(
-            .claude-plugin/plugin.json
-            .codex-plugin/plugin.json
-            .antigravity-plugin/plugin.json
-            gemini-extension.json
-          )
+          manifests=(.codex-plugin/plugin.json .claude-plugin/plugin.json plugins/antigravity/plugin.json)
           for manifest in "${manifests[@]}"; do
             sed -i -E 's/^(    "version": ")[^"]*(",)$/\1'"$TAG_NAME"'\2/' "$manifest"
             jq -e --arg version "$TAG_NAME" '.version == $version' "$manifest"
