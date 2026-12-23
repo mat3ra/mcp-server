@@ -22,12 +22,17 @@ FROM python:3.11-slim
 # MAT3RA_MCP_DOCUMENTATION_URL: where a browser that opens the service's address is sent. The
 # documentation is published separately from this image: the page must be live before an image
 # naming it is deployed, and the deploy workflow checks that it answers.
+#
+# MAT3RA_MCP_OPENAI_APPS_CHALLENGE: the token the OpenAI plugin directory issued for mcp.mat3ra.com.
+# The server gives it at /.well-known/openai-apps-challenge, where the directory reads it to check
+# that the Mat3ra plugin's publisher runs this service. It is public by design.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     FASTMCP_HOST=0.0.0.0 \
     MAT3RA_MCP_CREDENTIAL_SOURCE=request_headers \
     MAT3RA_MCP_DOCUMENTATION_URL=https://docs.mat3ra.com/developers/mcp-server/overview/ \
+    MAT3RA_MCP_OPENAI_APPS_CHALLENGE=IGQi0Wj5FTZIhFS8Q35X9FNs_DfZoatmb_5zL-DFrnw \
     FORWARDED_ALLOW_IPS="*"
 
 WORKDIR /app

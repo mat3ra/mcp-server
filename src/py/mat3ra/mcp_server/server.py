@@ -22,6 +22,11 @@ from .middleware import SignInRequiredMiddleware
 DOCUMENTATION_URL_ENV_VAR = "MAT3RA_MCP_DOCUMENTATION_URL"
 # Where a browser that opens the server's address is sent. Unset, the server shows its own page instead.
 DOCUMENTATION_URL = os.environ.get(DOCUMENTATION_URL_ENV_VAR, "")
+OPENAI_APPS_CHALLENGE_ENV_VAR = "MAT3RA_MCP_OPENAI_APPS_CHALLENGE"
+OPENAI_APPS_CHALLENGE_PATH = "/.well-known/openai-apps-challenge"
+# The token the OpenAI plugin directory issued for this server's address, which it reads back to check that the
+# plugin's publisher runs the server. Unset, the server has none to give.
+OPENAI_APPS_CHALLENGE = os.environ.get(OPENAI_APPS_CHALLENGE_ENV_VAR, "")
 HTML_DIRECTORY = Path(__file__).parent / "html"
 # Read once, when the server starts: a package installed without the files fails here, not at the first request.
 INDEX_PAGE_TEMPLATE = Template((HTML_DIRECTORY / "index.html").read_text())
@@ -149,3 +154,14 @@ async def describe_as_text(request: Request) -> PlainTextResponse:
     Returns the server's description as plain text, for agents and command-line clients.
     """
     return PlainTextResponse(get_description(request))
+
+
+@app.custom_route(OPENAI_APPS_CHALLENGE_PATH, methods=["GET"])
+async def verify_domain_for_openai(request: Request) -> PlainTextResponse:
+    """
+    Returns the OpenAI plugin directory's verification token as plain text, or 404 if the server is configured with
+    none.
+    """
+    if not OPENAI_APPS_CHALLENGE:
+        return PlainTextResponse("Not Found", status_code=404)
+    return PlainTextResponse(OPENAI_APPS_CHALLENGE)
