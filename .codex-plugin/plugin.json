@@ -33,10 +33,10 @@
                 "test_cases": {
                     "positive": [
                         {
-                            "description": "Find an example without signing in",
+                            "description": "Find an example",
                             "prompt": "Find the dielectric tensor example for silicon.",
                             "tools_triggered": "search_examples, read_examples",
-                            "expected_behavior": "Finds the example file and shows what it does. No sign-in is asked for."
+                            "expected_behavior": "Asks to sign in to Mat3ra if needed, then finds the example file and shows what it does."
                         },
                         {
                             "description": "Look up a material in the public bank",
@@ -54,7 +54,7 @@
                             "description": "Copy a bank material to the account",
                             "prompt": "Copy silicon from the materials bank to my account and give me its page link.",
                             "tools_triggered": "bank_materials_list, bank_materials_copy, materials_get_page_url",
-                            "expected_behavior": "Asks before copying, creates the material in the account and returns its page URL."
+                            "expected_behavior": "Asks to sign in to Mat3ra if needed, then creates the material in the account and returns its page URL."
                         },
                         {
                             "description": "Prepare a job without submitting it",
