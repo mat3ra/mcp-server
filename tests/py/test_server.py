@@ -11,13 +11,12 @@ from mat3ra.mcp_server import server
 from mat3ra.mcp_server.credentials.source import CredentialSource
 from mat3ra.mcp_server.credentials.utils import PROTECTED_RESOURCE_METADATA_PATH
 from mat3ra.mcp_server.examples import search_examples
-from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, OPENAI_APPS_CHALLENGE_PATH, Server, app
+from mat3ra.mcp_server.server import CALL_TOOL_REQUEST, Server, app
 from mcp.types import ToolAnnotations
 from starlette.testclient import TestClient
 
 SERVER_URL = "http://localhost:8000"
 DOCUMENTATION_URL = "https://docs.example.com/mcp-server/"
-OPENAI_APPS_CHALLENGE = "token-issued-by-the-directory"
 # A tool is refused unless it has a title and says whether it only reads.
 UNLABELED_TOOL_CASES = [
     {"title": None, "annotations": ToolAnnotations(readOnlyHint=True), "missing": "title"},
@@ -52,16 +51,6 @@ def test_describe_redirects_to_documentation(http_client, monkeypatch):
     assert response.status_code == 302
     assert response.headers["location"] == DOCUMENTATION_URL
     assert http_client.get("/llms.txt").status_code == 200
-
-
-def test_verify_domain_for_openai(http_client, monkeypatch):
-    assert http_client.get(OPENAI_APPS_CHALLENGE_PATH).status_code == HTTPStatus.NOT_FOUND
-
-    monkeypatch.setattr(server, "OPENAI_APPS_CHALLENGE", OPENAI_APPS_CHALLENGE)
-    response = http_client.get(OPENAI_APPS_CHALLENGE_PATH)
-
-    assert response.headers["content-type"].startswith("text/plain")
-    assert response.text == OPENAI_APPS_CHALLENGE
 
 
 def test_describe_as_text(http_client):

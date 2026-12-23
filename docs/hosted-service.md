@@ -13,6 +13,11 @@ The page for people who use the service is on the documentation site:
 its own page instead. Either way, `/llms.txt` gives the server's address and the lines that call
 it as plain text. This file is for whoever deploys the service.
 
+A service that lists the server, such as a plugin directory, checks who runs it by issuing a token
+and reading it back from a file under `/.well-known`. The image names each file and its token in
+`MAT3RA_MCP_DOMAIN_VERIFICATION_TOKENS`, a JSON object; a server started without that variable
+serves none.
+
 ## 1. Connect
 
 Generate an API token on the platform: Account Preferences → **API Token** → `Generate new token`
