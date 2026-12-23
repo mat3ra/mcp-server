@@ -132,9 +132,9 @@ marks `jobs_submit` eager for the hook to match it.
 The plugin runs nothing on your machine except the hook that prints that question. Tool calls go to `mcp.mat3ra.com`,
 which passes them to the platform with your sign-in and stores neither.
 
-Antigravity (App, CLI, and IDE 2.6.0+) names itself by its own metadata document,
-`https://antigravity.google/oauth/client-metadata.json`, which the platform accepts (app settings,
-`oidc.clientIdMetadataDocumentUrls`).
+Antigravity signs in as the platform's OIDC client `antigravity`, which `mcp_config.json` names (app settings,
+`oidc.clients`). The client has no secret and both of Antigravity's redirect addresses: the one of the App, CLI and
+IDE, and the one of Remote Agents, which cannot name themselves by a metadata document as the others can.
 
 ## 5. Run as a local server
 
