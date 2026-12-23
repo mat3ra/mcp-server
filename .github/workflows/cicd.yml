@@ -96,7 +96,7 @@ jobs:
       - name: Validate the Antigravity plugin
         run: agy plugin validate --strict plugins/antigravity
 
-      # The plugin's icon is a link to the one at the root, which an install has to follow.
+      # An install refuses what validation lets through, such as a link that leaves the plugin's folder.
       - name: Install the Antigravity plugin and compare its icon
         run: |
           agy plugin install plugins/antigravity

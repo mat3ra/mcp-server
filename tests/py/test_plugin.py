@@ -62,7 +62,7 @@ def test_antigravity_server_and_hook_match_hosted_server():
 
 def test_antigravity_manifest_repeats_the_claude_manifest():
     """
-    What the Antigravity manifest shares with the Claude one is the same in both, icon included.
+    What the Antigravity manifest shares with the Claude one is the same in both, and its icon is a copy.
     """
     claude_manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
     antigravity_manifest = json.loads(ANTIGRAVITY_MANIFEST_PATH.read_text())
@@ -71,9 +71,10 @@ def test_antigravity_manifest_repeats_the_claude_manifest():
         assert antigravity_manifest[field_name] == claude_manifest[field_name], field_name
     for field_name in ANTIGRAVITY_SHARED_AUTHOR_FIELD_NAMES:
         assert antigravity_manifest["author"][field_name] == claude_manifest["author"][field_name], field_name
-    # Antigravity takes a logo only from inside the plugin's folder, so the folder holds a link to the icon.
+    # Antigravity refuses to install a plugin with a link that leaves its folder, so the folder holds a copy.
     antigravity_icon_path = ANTIGRAVITY_PLUGIN_PATH / antigravity_manifest["logo"]
-    assert antigravity_icon_path.samefile(REPOSITORY_PATH / claude_manifest["icon"])
+    assert not antigravity_icon_path.is_symlink()
+    assert antigravity_icon_path.read_bytes() == (REPOSITORY_PATH / claude_manifest["icon"]).read_bytes()
 
 
 def test_antigravity_hook_gives_the_reason_of_the_claude_hook():
