@@ -56,8 +56,8 @@ plugin from the root of this repository and share [.mcp.json](.mcp.json); Antigr
 | Codex and ChatGPT | [.codex-plugin/plugin.json](.codex-plugin/plugin.json) | [.mcp.json](.mcp.json) | none |
 | Antigravity | [plugins/antigravity/plugin.json](plugins/antigravity/plugin.json) | [plugins/antigravity/mcp_config.json](plugins/antigravity/mcp_config.json) | [plugins/antigravity/hooks.json](plugins/antigravity/hooks.json) |
 
-Antigravity takes nothing from outside its folder, so the folder repeats the server's address, the plugin's name,
-version and description, and the icon. The tests fail when a copy differs.
+Antigravity takes nothing from outside its folder, so the folder repeats the server's address and the plugin's name,
+version and description, and links to the icon. The tests fail when a copy differs.
 
 ### 4.1. Claude (Anthropic)
 
