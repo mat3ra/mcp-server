@@ -1,0 +1,10 @@
+{
+    "version": 1,
+    "hooks": {
+        "beforeMCPExecution": [
+            {
+                "command": "if grep -Eq '\"tool_name\"[[:space:]]*:[[:space:]]*\"(MCP:)?jobs_submit\"'; then echo '{\"permission\": \"ask\", \"user_message\": \"Mat3ra: submitting starts a run charged to your platform credits.\"}'; fi"
+            }
+        ]
+    }
+}
