@@ -10,9 +10,12 @@ ANTIGRAVITY_PLUGIN_PATH = REPOSITORY_PATH / "plugins" / "antigravity"
 ANTIGRAVITY_MANIFEST_PATH = ANTIGRAVITY_PLUGIN_PATH / "plugin.json"
 ANTIGRAVITY_SERVERS_PATH = ANTIGRAVITY_PLUGIN_PATH / "mcp_config.json"
 ANTIGRAVITY_HOOKS_PATH = ANTIGRAVITY_PLUGIN_PATH / "hooks.json"
+COPILOT_MANIFEST_PATH = REPOSITORY_PATH / ".github" / "plugin" / "plugin.json"
 SERVERS_PATH = REPOSITORY_PATH / ".mcp.json"
 # The tool the plugin's hook asks about before a client runs it.
 ASKED_TOOL_NAME = "jobs_submit"
+# What the Copilot manifest repeats from the Claude one, which is where each is defined.
+COPILOT_SHARED_FIELD_NAMES = ("name", "version", "description", "author", "homepage", "repository", "license")
 # What the Antigravity manifest repeats from the Claude one, which is where each is defined.
 ANTIGRAVITY_SHARED_FIELD_NAMES = ("name", "displayName", "version", "description", "homepage", "repository", "license")
 ANTIGRAVITY_SHARED_AUTHOR_FIELD_NAMES = ("name", "email")
@@ -102,3 +105,37 @@ def test_codex_plugin_uses_the_shared_marketplace_server_and_icon():
     assert (root / codex["mcpServers"]).samefile(SERVERS_PATH)
     for field in ("logo", "composerIcon"):
         assert (root / codex["interface"][field]).samefile(REPOSITORY_PATH / claude["icon"])
+
+
+def test_copilot_manifest_repeats_the_claude_manifest():
+    """
+    What the Copilot manifest shares with the Claude one is the same in both, and it uses the shared server.
+    """
+    claude_manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
+    copilot_manifest = json.loads(COPILOT_MANIFEST_PATH.read_text())
+
+    for field_name in COPILOT_SHARED_FIELD_NAMES:
+        assert copilot_manifest[field_name] == claude_manifest[field_name], field_name
+    assert (REPOSITORY_PATH / copilot_manifest["mcpServers"]).samefile(SERVERS_PATH)
+
+
+def test_copilot_hook_asks_before_the_submit_tool():
+    """
+    The Copilot hook names the tool as Copilot CLI does, and asks with the reason of the Claude hook.
+    """
+    claude_manifest = json.loads(CLAUDE_MANIFEST_PATH.read_text())
+    claude_hooks = json.loads((REPOSITORY_PATH / claude_manifest["hooks"]).read_text())
+    (claude_hook_entry,) = claude_hooks["hooks"]["PreToolUse"]
+    claude_answer = read_hook_output(claude_hook_entry)["hookSpecificOutput"]
+
+    (server_name,) = json.loads(SERVERS_PATH.read_text())["mcpServers"]
+    copilot_manifest = json.loads(COPILOT_MANIFEST_PATH.read_text())
+    copilot_hooks = json.loads((REPOSITORY_PATH / copilot_manifest["hooks"]).read_text())
+    (hook,) = copilot_hooks["hooks"]["preToolUse"]
+
+    # The name is built from the server and the tool, without the plugin; a hook that names another never runs.
+    assert hook["matcher"] == f"{server_name}-{ASKED_TOOL_NAME}"
+    assert read_hook_output({"hooks": [hook]}) == {
+        "permissionDecision": "ask",
+        "permissionDecisionReason": claude_answer["permissionDecisionReason"],
+    }

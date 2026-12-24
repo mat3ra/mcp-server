@@ -102,12 +102,26 @@ jobs:
           agy plugin install plugins/antigravity
           cmp assets/icon.png "$HOME/.gemini/config/plugins/mat3ra/assets/icon.png"
 
+  validate-copilot-plugin:
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout-plugin
+      - *setup-node
+
+      # Copilot has no command that validates a plugin, so this installs it and looks for its server.
+      - name: Install the Mat3ra plugin from this marketplace
+        run: |
+          npm install -g @github/copilot@1.0.129
+          copilot plugin marketplace add .
+          copilot plugin install mat3ra@mat3ra
+          copilot mcp get platform | tee /dev/stderr | grep -qF https://mcp.mat3ra.com/mcp
+
   # Every push to main that passes the jobs above is a release: a date tag (e.g. 2026.12.15-0)
   # and GitHub release, then the package on PyPI as mat3ra-mcp-server with that version, as for
   # the other Mat3ra packages. The plugins carry the same version: the tag is written into their
   # manifests and committed to main before it is created, so the tag, main and PyPI agree.
   publish:
-    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin, validate-antigravity-plugin ]
+    needs: [ run-py-linter, run-py-tests, validate-claude-plugin, validate-openai-plugin, validate-antigravity-plugin, validate-copilot-plugin ]
     runs-on: ubuntu-24.04
     if: github.ref_name == 'main'
     outputs:
@@ -145,7 +159,7 @@ jobs:
         env:
           TAG_NAME: ${{ steps.get-tag-name.outputs.tag-name }}
         run: |
-          manifests=(.codex-plugin/plugin.json .claude-plugin/plugin.json plugins/antigravity/plugin.json)
+          manifests=(.codex-plugin/plugin.json .claude-plugin/plugin.json .github/plugin/plugin.json plugins/antigravity/plugin.json)
           for manifest in "${manifests[@]}"; do
             sed -i -E 's/^(    "version": ")[^"]*(",)$/\1'"$TAG_NAME"'\2/' "$manifest"
             jq -e --arg version "$TAG_NAME" '.version == $version' "$manifest"
