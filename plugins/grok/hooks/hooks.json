@@ -1,0 +1,15 @@
+{
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "mat3ra__jobs_submit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "echo '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"ask\", \"permissionDecisionReason\": \"Mat3ra: submitting starts a run charged to your platform credits.\"}}'"
+                    }
+                ]
+            }
+        ]
+    }
+}

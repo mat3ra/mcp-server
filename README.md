@@ -1,6 +1,7 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex, ChatGPT and Antigravity.
+MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex, ChatGPT, Antigravity,
+Cursor and Grok.
 
 ## 1. What it can do in your account
 
@@ -48,16 +49,20 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 ## 4. Plugins
 
 Every plugin connects its client to the hosted server at `https://mcp.mat3ra.com/mcp`. Claude and Codex read their
-plugin from the root of this repository and share [.mcp.json](.mcp.json); Antigravity reads its own from one folder:
+plugin from the root of this repository and share [.mcp.json](.mcp.json); Antigravity, Cursor and Grok each read their own
+from one folder:
 
 | Client | Manifest | Server | Hook before `jobs_submit` |
 |---|---|---|---|
 | Claude | [.claude-plugin/plugin.json](.claude-plugin/plugin.json) | [.mcp.json](.mcp.json) | [plugins/claude/hooks.json](plugins/claude/hooks.json) |
 | Codex and ChatGPT | [.codex-plugin/plugin.json](.codex-plugin/plugin.json) | [.mcp.json](.mcp.json) | none |
 | Antigravity | [plugins/antigravity/plugin.json](plugins/antigravity/plugin.json) | [plugins/antigravity/mcp_config.json](plugins/antigravity/mcp_config.json) | [plugins/antigravity/hooks.json](plugins/antigravity/hooks.json) |
+| Cursor | [plugins/cursor/.cursor-plugin/plugin.json](plugins/cursor/.cursor-plugin/plugin.json) | [plugins/cursor/mcp.json](plugins/cursor/mcp.json) | [plugins/cursor/hooks/hooks.json](plugins/cursor/hooks/hooks.json) |
+| Grok | [plugins/grok/plugin.json](plugins/grok/plugin.json) | [plugins/grok/.mcp.json](plugins/grok/.mcp.json) | [plugins/grok/hooks/hooks.json](plugins/grok/hooks/hooks.json) |
 
 Antigravity takes nothing from outside its folder, not even through a link, so the folder repeats the server's
-address, the plugin's name, version and description, and the icon. The tests fail when a copy differs.
+address, the plugin's name, version and description, and the icon. The folders of Cursor and Grok repeat them too, as
+each client names its sign-in client and its hook in its own way. The tests fail when a copy differs.
 
 ### 4.1. Claude (Anthropic)
 
@@ -135,6 +140,59 @@ which passes them to the platform with your sign-in and stores neither.
 Antigravity signs in as the platform's OIDC client `antigravity`, which `mcp_config.json` names (app settings,
 `oidc.clients`). The client has no secret and both of Antigravity's redirect addresses: the one of the App, CLI and
 IDE, and the one of Remote Agents, which cannot name themselves by a metadata document as the others can.
+
+### 4.4. Cursor
+
+The plugin `mat3ra` connects Cursor to the hosted server at `https://mcp.mat3ra.com/mcp`. Through it Cursor can read,
+create, change and delete entities in your Mat3ra account and submit jobs that use its credits, as listed under
+[What it can do in your account](#1-what-it-can-do-in-your-account).
+
+A team admin can import this repository as a team marketplace: Dashboard → Plugins & MCPs → Import from a repository.
+[.cursor-plugin/marketplace.json](.cursor-plugin/marketplace.json) lists the plugin, and members install it from
+Customize. To install it on one machine, copy the folder (Cursor skips a link to it) and reload the window:
+
+```bash
+git clone https://github.com/mat3ra/mcp-server
+mkdir -p ~/.cursor/plugins/local
+cp -R mcp-server/plugins/cursor ~/.cursor/plugins/local/mat3ra
+```
+
+First use: ask "List my Mat3ra projects." and sign in to Mat3ra when Cursor asks. A sign-in lasts 12 hours. Finding
+examples needs no sign-in.
+
+The plugin adds its own question before `jobs_submit`, since submitting spends credits. The hook reads the tool's name
+itself, as Cursor documents no matcher for `beforeMCPExecution`, and prints nothing for any other tool, which leaves
+those to Cursor's own approval. Cursor does not run this hook in cloud agents.
+
+Cursor signs in as the platform's OIDC client `cursor`, which `mcp.json` names (app settings, `oidc.clients`), as it
+documents no sign-in by a metadata document. The client has no secret (`token_endpoint_auth_method` is `none`) and both
+of [Cursor's redirect addresses](https://cursor.com/docs/mcp): `http://localhost:8787/callback` for the desktop app and
+`https://www.cursor.com/agents/mcp/oauth/callback` for the web.
+
+### 4.5. Grok (xAI)
+
+The plugin `mat3ra` connects Grok Build, the `grok` command, to the hosted server at `https://mcp.mat3ra.com/mcp`.
+Through it Grok can read, create, change and delete entities in your Mat3ra account and submit jobs that use its
+credits, as listed under [What it can do in your account](#1-what-it-can-do-in-your-account).
+
+```bash
+grok plugin marketplace add mat3ra/mcp-server
+grok plugin install mat3ra --trust
+```
+
+Without `--trust` Grok shows what the plugin would run and stops.
+[.grok-plugin/marketplace.json](.grok-plugin/marketplace.json) lists the plugin; without it Grok would read Claude's
+marketplace and install a plugin that cannot sign in.
+
+First use: ask "List my Mat3ra projects." If the Mat3ra sign-in page does not open in your browser, open `/mcps`, select
+`mat3ra` and press `i`. A sign-in lasts 12 hours. Finding examples needs no sign-in.
+
+The plugin adds its own question before `jobs_submit`, since submitting spends credits. Grok names a tool by its server
+alone, not by the plugin, so the server here is `mat3ra` and not `platform`.
+
+Grok signs in as the platform's OIDC client `grok`, which `.mcp.json` names (app settings, `oidc.clients`), as it cannot
+name itself by a metadata document. The client has no secret (`token_endpoint_auth_method` is `none`) and one redirect
+address, `http://127.0.0.1:8789/callback`: `callbackPort` fixes the port, which Grok would otherwise pick anew each time.
 
 ## 5. Run as a local server
 

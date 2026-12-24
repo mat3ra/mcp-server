@@ -1,0 +1,14 @@
+{
+    "name": "mat3ra",
+    "displayName": "Mat3ra",
+    "version": "2026.12.23-5",
+    "description": "Create, modify and delete entities in the Mat3ra platform; submitting a job uses platform credits.",
+    "author": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
+    "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
+    "repository": "https://github.com/mat3ra/mcp-server",
+    "license": "Apache-2.0",
+    "logo": "assets/icon.png",
+    "keywords": ["mat3ra", "materials-science", "dft", "quantum-espresso", "simulation"],
+    "mcpServers": "./mcp.json",
+    "hooks": "./hooks/hooks.json"
+}

@@ -1,0 +1,12 @@
+{
+    "mcpServers": {
+        "platform": {
+            "type": "http",
+            "url": "https://mcp.mat3ra.com/mcp",
+            "auth": {
+                "CLIENT_ID": "cursor",
+                "scopes": ["openid", "profile", "email"]
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "mcpServers": {
+        "mat3ra": {
+            "type": "http",
+            "url": "https://mcp.mat3ra.com/mcp",
+            "oauth": {
+                "clientId": "grok",
+                "callbackPort": 8789,
+                "scopes": ["openid", "profile", "email"]
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "name": "mat3ra",
+    "description": "Mat3ra plugins for Grok.",
+    "owner": { "name": "Mat3ra.com", "email": "info@mat3ra.com" },
+    "plugins": [
+        {
+            "name": "mat3ra",
+            "description": "Create, modify and delete entities in the Mat3ra platform; submitting a job uses platform credits.",
+            "homepage": "https://docs.mat3ra.com/developers/mcp-server/overview/",
+            "keywords": ["mat3ra", "materials-science", "dft", "quantum-espresso", "simulation"],
+            "domains": ["mat3ra.com"],
+            "source": "./plugins/grok"
+        }
+    ]
+}
