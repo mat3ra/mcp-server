@@ -1,6 +1,7 @@
 # mat3ra-mcp-server
 
-MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex, ChatGPT and Antigravity.
+MCP server for the Mat3ra platform and the `mat3ra` plugins for Claude, Codex, ChatGPT, Antigravity and
+GitHub Copilot.
 
 ## 1. What it can do in your account
 
@@ -47,14 +48,16 @@ The server speaks MCP over stdio. In an MCP client's configuration of its server
 
 ## 4. Plugins
 
-Every plugin connects its client to the hosted server at `https://mcp.mat3ra.com/mcp`. Claude and Codex read their
-plugin from the root of this repository and share [.mcp.json](.mcp.json); Antigravity reads its own from one folder:
+Every plugin connects its client to the hosted server at `https://mcp.mat3ra.com/mcp`. Claude, Codex and Copilot
+read their plugin from the root of this repository and share [.mcp.json](.mcp.json); Antigravity reads its own from
+one folder:
 
 | Client | Manifest | Server | Hook before `jobs_submit` |
 |---|---|---|---|
 | Claude | [.claude-plugin/plugin.json](.claude-plugin/plugin.json) | [.mcp.json](.mcp.json) | [plugins/claude/hooks.json](plugins/claude/hooks.json) |
 | Codex and ChatGPT | [.codex-plugin/plugin.json](.codex-plugin/plugin.json) | [.mcp.json](.mcp.json) | none |
 | Antigravity | [plugins/antigravity/plugin.json](plugins/antigravity/plugin.json) | [plugins/antigravity/mcp_config.json](plugins/antigravity/mcp_config.json) | [plugins/antigravity/hooks.json](plugins/antigravity/hooks.json) |
+| GitHub Copilot CLI | [.github/plugin/plugin.json](.github/plugin/plugin.json) | [.mcp.json](.mcp.json) | [plugins/copilot/hooks.json](plugins/copilot/hooks.json) |
 
 Antigravity takes nothing from outside its folder, not even through a link, so the folder repeats the server's
 address, the plugin's name, version and description, and the icon. The tests fail when a copy differs.
@@ -135,6 +138,30 @@ which passes them to the platform with your sign-in and stores neither.
 Antigravity signs in as the platform's OIDC client `antigravity`, which `mcp_config.json` names (app settings,
 `oidc.clients`). The client has no secret and both of Antigravity's redirect addresses: the one of the App, CLI and
 IDE, and the one of Remote Agents, which cannot name themselves by a metadata document as the others can.
+
+### 4.4. GitHub Copilot CLI
+
+The plugin `mat3ra` connects Copilot CLI to the hosted server at `https://mcp.mat3ra.com/mcp`. There is nothing to
+install besides the plugin. Through it Copilot can read, create, change and delete entities in your Mat3ra account and
+submit jobs that use its credits, as listed under
+[What it can do in your account](#1-what-it-can-do-in-your-account).
+
+```bash
+copilot plugin marketplace add mat3ra/mcp-server
+copilot plugin install mat3ra@mat3ra
+```
+
+First use: ask "Find the dielectric tensor example for silicon." Examples are public. Sign in to Mat3ra when Copilot
+asks.
+
+The plugin adds its own question before `jobs_submit`, since submitting spends credits, and that one is asked even
+where you have allowed the tool. In `copilot -p` it becomes a refusal, so a job is not submitted without a person.
+
+Copilot CLI signs in as the client `https://github.com/copilot/cli/client-metadata.json`, its own metadata document.
+The platform has to list that address (app settings, `oidc.clientIdMetadataDocumentUrls`), or it refuses the sign-in.
+
+Copilot also reads `.claude-plugin/plugin.json`, but takes `.github/plugin/plugin.json` first. It has its own manifest
+because it names the tool `platform-jobs_submit`, which the hook of the Claude plugin does not match.
 
 ## 5. Run as a local server
 
